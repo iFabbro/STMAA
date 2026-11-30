@@ -15,6 +15,7 @@ import os
 import re
 import stat
 import tempfile
+import time
 import urllib.parse
 import urllib.request
 from contextlib import contextmanager
@@ -148,27 +149,44 @@ def _atomic_write(path: Path, payload: bytes) -> None:
 
 
 @contextmanager
-def _artifact_lock(model_path: Path):
-    """Use the same lock filename and advisory-lock mechanism as PPOAgent."""
-    lock_path = model_path.parent / f".{model_path.name}.artifact.lock"
+def _artifact_lock(model_path: Path, timeout_seconds: float = 30.0):
+    """Use PPOAgent's lock path, timeout, and non-blocking advisory-lock protocol."""
+    lock_path = model_path.parent.resolve() / f".{model_path.name}.artifact.lock"
     lock_path.parent.mkdir(parents=True, exist_ok=True)
     nofollow = getattr(os, "O_NOFOLLOW", None)
     if nofollow is None:
         raise DistributionError("O_NOFOLLOW is required for artifact locking")
-    fd = os.open(lock_path, os.O_CREAT | os.O_RDWR | os.O_APPEND | nofollow, 0o600)
+    flags = os.O_CREAT | os.O_RDWR | os.O_APPEND | nofollow
+    flags |= getattr(os, "O_CLOEXEC", 0)
     try:
+        fd = os.open(lock_path, flags, 0o600)
         if not stat.S_ISREG(os.fstat(fd).st_mode):
             raise DistributionError("Artifact lock must be a regular file")
-        with os.fdopen(fd, "a+") as lock_file:
-            fd = -1
-            fcntl.flock(lock_file.fileno(), fcntl.LOCK_EX)
-            try:
-                yield
-            finally:
-                fcntl.flock(lock_file.fileno(), fcntl.LOCK_UN)
-    finally:
-        if fd >= 0:
+        lock_file = os.fdopen(fd, "a+", encoding="utf-8")
+    except OSError as exc:
+        if "fd" in locals():
             os.close(fd)
+        raise DistributionError("Unable to open PPO artifact lock") from exc
+    with lock_file:
+        deadline = time.monotonic() + timeout_seconds
+        while True:
+            try:
+                fcntl.flock(lock_file.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except BlockingIOError as exc:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise DistributionError("Timed out acquiring PPO artifact lock") from exc
+                time.sleep(min(0.05, remaining))
+            except OSError as exc:
+                raise DistributionError("Unable to acquire PPO artifact lock") from exc
+        try:
+            yield
+        finally:
+            try:
+                fcntl.flock(lock_file.fileno(), fcntl.LOCK_UN)
+            except OSError as exc:
+                raise DistributionError("Unable to release PPO artifact lock") from exc
 
 
 def package_release(model_path: Path, metadata_path: Path, release_tag: str, output_dir: Path) -> Path:

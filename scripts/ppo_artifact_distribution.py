@@ -13,7 +13,6 @@ import hmac
 import json
 import os
 import re
-import shutil
 import stat
 import tempfile
 import urllib.parse
@@ -194,8 +193,8 @@ def package_release(model_path: Path, metadata_path: Path, release_tag: str, out
     output_dir.mkdir(parents=True, exist_ok=True)
     model_name = expected_name
     metadata_name = metadata_path.name
-    (output_dir / model_name).write_bytes(model)
-    (output_dir / metadata_name).write_bytes(metadata)
+    _atomic_write(output_dir / model_name, model)
+    _atomic_write(output_dir / metadata_name, metadata)
     manifest = {
         "schema_version": 1,
         "release_tag": release_tag,
@@ -221,6 +220,9 @@ def install_release(manifest_url: str, models_dir: Path) -> Path:
         distribution = _validate_distribution_manifest(json.loads(manifest_bytes))
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise DistributionError("Distribution manifest is not valid JSON") from exc
+    expected_suffix = f"/releases/download/{distribution["release_tag"]}/ppo-distribution-manifest.json"
+    if not urllib.parse.urlparse(manifest_url).path.endswith(expected_suffix):
+        raise DistributionError("Manifest URL must identify the matching GitHub Release tag")
     base_url = manifest_url.rsplit("/", 1)[0] + "/"
     model_info = distribution["model"]
     metadata_info = distribution["runtime_manifest"]

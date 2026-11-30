@@ -1,15 +1,15 @@
 # STMAA — Stato del progetto e lavoro residuo
 
-**Ultimo allineamento:** 30 novembre 2026 — aggiornamento evidenza PR #411  
+**Ultimo allineamento:** 30 novembre 2026 — PR #414 e Release PPO `ppo-v1.0.0`  
 **Repository:** `iFabbro/STMAA`  
-**Baseline main verificata dopo PR #411:** `10a7d4d2c52e70da2de42c2ff7c8028a4540e7ec`  
+**Baseline main verificata dopo PR #414:** `9a4b072d1897c18ff33cd4c5e824de0de7b03afc`  
 **Documentazione primaria di uso e configurazione:** [README.md](README.md)  
 **Registro di evidenza audit:** [A08 Evidence Dossier Register](docs/audit/A08_EVIDENCE_DOSSIER_REGISTER.md)
 
-## Roadmap 2.1 — priorità operative post PR #411
+## Roadmap 2.2 — aggiornamento dopo PR #414 e Release PPO `ppo-v1.0.0`
 
 **Stato aggiornato:** 30 novembre 2026  
-**Baseline main:** `10a7d4d2c52e70da2de42c2ff7c8028a4540e7ec`
+**Baseline main:** `9a4b072d1897c18ff33cd4c5e824de0de7b03afc`
 
 ### Stato effettivo dopo le ultime PR
 
@@ -21,6 +21,8 @@
 | PR #403 | OPEN, NOT MERGED. Il consolidamento A04–A07 non è incorporato in main; non integrare alla cieca né sovrascrivere evidenze già valide. |
 | PR #408 | MERGED. Aggiorna README, ROADMAP e checkpoint documentale; nessuna modifica tecnica o chiusura di finding. |
 | PR #411 | MERGED; CI Intel log verificato, nessun rerun necessario. |
+| PR #414 | MERGED; distribuzione PPO content-addressed, manifest e installer atomico; CI/security checks PASS. |
+| Release `ppo-v1.0.0` | PUBBLICATA; tre asset verificati per nome, dimensione e SHA-256. |
 
 PR #405, #406 e #407 riportano 9/9 check CI success. PR #408 è documentale. Per PR #411 il log Intel è stato ispezionato: il retest specifico richiesto per `A02-DEP-01` è ora documentato. Non generalizzare questo esito a tutto A02.
 
@@ -34,14 +36,23 @@ Il retest tecnico mirato è stato completato e soddisfa i criteri tecnici di chi
 
 ### P1 — Distribuzione del modello PPO
 
-Realizzare un meccanismo leggero per distribuire il modello corretto ai nuovi checkout:
-- modello identificato/versionato e manifest;
-- checksum SHA-256 e verifica prima del caricamento;
-- download da fonte controllata;
-- installazione atomica e rollback;
-- artefatto escluso dal normale versionamento Git.
+**Stato:** implementazione integrata con PR #414; Release [ppo-v1.0.0](https://github.com/iFabbro/STMAA/releases/tag/ppo-v1.0.0) pubblicata; installazione isolata verificata PASS. La verifica da un clone realmente pulito non è stata eseguita.
 
-**Uscita:** un checkout pulito installa e verifica autonomamente il modello previsto. Non introdurre MLflow senza una necessità dimostrata.
+Il meccanismo distribuisce il modello senza committare pesi o metadati runtime in Git:
+- modello content-addressed e manifest di distribuzione;
+- verifica SHA-256 e dimensioni degli asset;
+- download HTTPS dalla GitHub Release controllata;
+- installazione atomica del manifest runtime, lock host-local e rollback;
+- generazioni precedenti preservate; nessuna deserializzazione del modello e nessun accesso al broker durante l'installazione.
+
+Asset verificati:
+- modello: `ppo_trading_model.fc4f70c21547484e4a45f5c486fa5389f7f6334c653837696ba2d859dddc0318.zip`, 204.896 byte, SHA-256 `fc4f70c21547484e4a45f5c486fa5389f7f6334c653837696ba2d859dddc0318`;
+- runtime metadata: `ppo_trading_model.zip.metadata.json`, 4.649 byte, SHA-256 `810c3318e8a17cd88bf3ba56c07df59a73bf5a0cbc7b3b3a1d1afad56faeff8e`;
+- distribution manifest: `ppo-distribution-manifest.json`, 477 byte, SHA-256 `f928f06411555fdb913f94df9da9647f7cbfbc9a727830d6cf61fb766d715222`.
+
+**Evidenza installazione isolata (30-11-2026):** comando `install` eseguito dal checkout locale verso `/tmp/stmaa-ppo-install.iEha5U/models`, con nessun processo STMAA rilevato prima del test. Il file installato e il riferimento `model_sha256` coincidono (`fc4f70c21547484e4a45f5c486fa5389f7f6334c653837696ba2d859dddc0318`); `artifact_file` esiste e `contract_version=7`. I file modello e metadati nella directory `~/Projects/STMAA/models` hanno mantenuto gli hash attesi; `git status --short --branch` ha riportato `main...origin/main` senza modifiche. Il test non ha caricato/deserializzato il modello né eseguito inferenza o operazioni broker.
+
+**Uscita residua:** eseguire l'installazione da un clone realmente pulito per soddisfare letteralmente il criterio del nuovo checkout. Non introdurre MLflow senza una necessità dimostrata.
 
 ### P2 — First-run onboarding
 
@@ -148,14 +159,14 @@ La Roadmap di progetto registra il run read-only di 48 ore `8b6f062e-472f-4e3b-8
 
 Questi punti sono limiti concreti da distinguere dalla chiusura degli audit:
 
-1. **Distribuzione del modello PPO:** il repository non distribuisce ancora ai nuovi checkout un artefatto PPO pre-addestrato, versionato e verificato. Il modello presente nell'ambiente locale di sviluppo non è un pacchetto installabile per ogni utente.
+1. **Distribuzione del modello PPO:** la Release `ppo-v1.0.0` è pubblicata e l'installazione isolata è stata verificata; resta non testata l'installazione da un clone realmente pulito.
 2. **A02-DEP-01 — PyTorch su macOS Intel:** PR #406 ha introdotto il percorso Conda con PyTorch 2.15.0; PR #407 ha aggiornato documentazione e timeout del test multiprocesso. PR #411 (merge `10a7d4d2c52e70da2de42c2ff7c8028a4540e7ec`) rende esplicito l'inventory di `pip-audit` nell'ambiente Intel e fallisce se `torch` manca o se sono rilevate vulnerabilità. Il log del job Intel `142096135097` (run `46488992898`, PR head `5e719959905dbc616e7356266858fb4d68f289e3`) conferma `torch==2.15.0` nell'inventory, `No known vulnerabilities found` e assert PASS; job success. **A02-DEP-01 soddisfa i criteri tecnici di chiusura.** A02 resta `CLOSED — PARTIAL` (6,5/10) perché il report A02 originale e l'esatto mapping agli advisory non sono stati recuperati; questa lacuna di provenienza non va confusa con un retest tecnico mancante.
 3. **Gap documentali A08:** il dossier è chiuso sul piano documentale tramite PR #404, ma report A01/A02 e pacchetto artefatti del run A07 non sono ancora tutti collegati/recuperati. La chiusura non elimina tali lacune: devono restare esplicite finché non è disponibile la fonte primaria.
 4. **Validazione quantitativa:** i risultati non dimostrano un edge robusto; il comparator exposure-matched multi-seed è inconclusivo. Holdout prospettico non attivo e non autorizzato.
 5. **Limiti operativi A06:** coordinamento multi-host assente, nessun test fault-injection contro broker reale e nessun retest locale completo sul Mac Intel macOS 12.7.6.
 6. **Runbook e operatività di prodotto:** procedure di distribuzione/aggiornamento del modello, gestione backup/restore e gestione incidenti devono essere definite prima di un impiego esterno affidabile. Non sono state validate come capacità complete dal presente riallineamento.
 
-Questi gap sono ora ordinati nella Roadmap 2.1 qui sopra. L'ordine definisce priorità di prodotto, non autorizza automaticamente broker operations, modifiche a configurazioni protette o attività escluse.
+Questi gap sono ora ordinati nella Roadmap 2.2 qui sopra. L'ordine definisce priorità di prodotto, non autorizza automaticamente broker operations, modifiche a configurazioni protette o attività escluse.
 
 ## Prossime azioni approvate
 

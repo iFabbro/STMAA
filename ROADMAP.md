@@ -155,7 +155,7 @@ Questi punti sono limiti concreti da distinguere dalla chiusura degli audit:
 5. **Limiti operativi A06:** coordinamento multi-host assente, nessun test fault-injection contro broker reale e nessun retest locale completo sul Mac Intel macOS 12.7.6.
 6. **Runbook e operatività di prodotto:** procedure di distribuzione/aggiornamento del modello, gestione backup/restore e gestione incidenti devono essere definite prima di un impiego esterno affidabile. Non sono state validate come capacità complete dal presente riallineamento.
 
-Questi gap sono ora ordinati nella Roadmap 2.0 qui sopra. L'ordine definisce priorità di prodotto, non autorizza automaticamente broker operations, modifiche a configurazioni protette o attività escluse.
+Questi gap sono ora ordinati nella Roadmap 2.1 qui sopra. L'ordine definisce priorità di prodotto, non autorizza automaticamente broker operations, modifiche a configurazioni protette o attività escluse.
 
 ## Prossime azioni approvate
 

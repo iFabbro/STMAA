@@ -23,7 +23,7 @@ Il sistema ha raggiunto una base tecnica ampia: pipeline dati, contratti PPO, ba
 | A05 — Data Governance & Provenance | CLOSED — PASS WITH RESIDUAL RISKS | 7,5/10 | Provenienza persistita ma non centralizzata; i metadati non provano da soli la verità della fonte upstream. |
 | A06 — Execution Safety & Broker Boundary | CLOSED — PASS WITH RESIDUAL RISKS | 8/10 | Lock host-local, race guard-to-SDK, OPG senza catch-up automatico; nessun fault-injection broker reale o retest locale completo su macOS 12.7.6. |
 | A07 — Operational Resilience & Reliability | CLOSED — PASS WITH RESIDUAL RISKS | 8/10 | Soak read-only di 48 ore completato; report automatico INCOMPLETE per il predicato coverage e gap heartbeat massimo di 165.285 secondi. |
-| A08 — Audit Readiness & Evidence Dossier | IN PROGRESS | — | Consolidare evidenze, finding, remediation, retest e rischi residui; preservare i gap non dimostrati. |
+| A08 — Audit Readiness & Evidence Dossier | CLOSED — DOCUMENTARY CONSOLIDATION WITH DECLARED GAPS | — | Dossier consolidato; gap evidenza espliciti. Chiusura amministrativa, non PASS generale. |
 
 I dettagli e le fonti per ciascun audit sono nel registro A08 e nei report originali disponibili. Dove il report originale o il retest non è recuperato, il registro lo dichiara come gap: non inferire una catena di evidenza mancante.
 
@@ -61,9 +61,9 @@ Questi gap non sono una nuova audit campaign né autorizzano automaticamente nuo
 
 ## Prossime azioni approvate
 
-1. **Completare A08:** mantenere il registro aggiornato con collegamenti verificabili a report, finding, PR, commit e retest; non colmare i gap con test o documenti inventati.
-2. **Chiudere il riallineamento documentale:** mantenere coerenti README, questa roadmap e registro A08 con lo stato effettivo del repository.
-3. **Dopo A08:** presentare all'utente una proposta ordinata per i gap di prodotto, separando blocker di sicurezza, prerequisiti di distribuzione e miglioramenti opzionali. Nessun nuovo sviluppo fuori dal perimetro approvato prima della decisione.
+1. **A08 chiuso sul piano documentale:** il registro è consolidato e i gap A01/A02/A04/A07 sono dichiarati. Questa chiusura non equivale a un PASS complessivo né risolve finding tecnici.
+2. **Persistenza dei gap:** conservare i gap espliciti nel registro; non ricostruire report mancanti e non ripetere test senza motivo o autorizzazione.
+3. **Decisione successiva:** dopo A08, proporre all'utente un ordine di priorità per i gap di prodotto, separando sicurezza, prerequisiti di distribuzione e miglioramenti opzionali. Nessuno sviluppo fuori scope senza decisione.
 
 ## Regole permanenti
 

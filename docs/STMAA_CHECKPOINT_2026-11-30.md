@@ -3,7 +3,7 @@
 **Data:** 30 novembre 2026  
 **Repository:** `iFabbro/STMAA`  
 **Baseline verificata:** `main` — `10a7d4d2c52e70da2de42c2ff7c8028a4540e7ec`  
-**Clone locale:** l'utente ha verificato `main...origin/main`, working tree pulito, HEAD `4b13135`.
+**Clone locale:** non riconfermato in questo aggiornamento.
 
 ## Stato corrente
 
@@ -40,7 +40,7 @@ I controlli CI delle PR #405, #406 e #407 sono stati verificati come 9/9 `succes
 
 A08 è chiuso. `A02-DEP-01` ha raggiunto la chiusura tecnica sulla base del retest Intel documentato; A02 resta `CLOSED — PARTIAL` per la lacuna del report originale/advisory mapping. La prossima decisione prevista dalla Roadmap è presentare all'utente un ordine di priorità per i gap di prodotto residui, distinguendo:
 
-- sicurezza e chiusura evidenze A02;
+- recupero documentale del report A02 originale/advisory mapping, se disponibile (il retest tecnico A02-DEP-01 è concluso);
 - prerequisiti di distribuzione/operatività del modello PPO;
 - miglioramenti opzionali.
 

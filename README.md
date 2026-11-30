@@ -794,7 +794,7 @@ Questo README è la documentazione tecnica primaria del repository.
 
 **Riferimento dello stato audit:** Roadmap & Status aggiornata al 30 novembre 2026.  
 **Checkpoint operativo:** [STMAA Checkpoint — 30 novembre 2026](docs/STMAA_CHECKPOINT_2026-11-30.md).  
-**Baseline `main` verificata:** `4b13135a8a8506a52bdfde5fe68772045416a2fd`.
+**Baseline `main` di partenza verificata:** `4b13135a8a8506a52bdfde5fe68772045416a2fd`.
 
 Le informazioni su commit, branch, PR, CI e stato del repository riportate nei documenti di audit sono evidenze storiche datate. Non devono essere interpretate come una verifica live del repository o di GitHub.
 

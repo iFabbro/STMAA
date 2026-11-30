@@ -551,7 +551,7 @@ Finding residuo:
 
 - **A02-DEP-01:** rischio relativo alla dipendenza PyTorch nel percorso macOS Intel.
 
-È stata avviata una remediation tecnica separata tramite un percorso di packaging specifico per macOS Intel. Le verifiche locali documentate comprendono:
+Remediation tecnica integrata tramite [PR #406](https://github.com/iFabbro/STMAA/pull/406), merged il 30 novembre 2026. La PR introduce un percorso Conda dedicato a macOS Intel con PyTorch 2.15.0 e una CI Intel specifica. Tutti i 9 check GitHub sul PR head sono terminati con esito `success`. Le verifiche locali documentate comprendono:
 
 - ambiente Intel creato da manifest Conda dedicato;
 - PyTorch 2.15.0;
@@ -562,7 +562,7 @@ Finding residuo:
 
 Il test mirato nell'ambiente pulito basato sul manifest ha riportato 87 test passati e un warning relativo al supporto Metal 2.0 dell'Intel Iris Graphics 6000.
 
-Queste evidenze locali non equivalgono a PR merged, CI completa o retest conclusivo di sicurezza. `A02-DEP-01` resta quindi aperto nel registro e A02 non deve essere descritto come completamente rimediato.
+La PR merged e la CI verde verificano il percorso di packaging e i test CI, ma non costituiscono da sole un retest conclusivo del finding originale. `A02-DEP-01` resta aperto finché non sono recuperati il mapping advisory del report A02 originale e un retest specifico rispetto ai criteri dell'audit. A02 mantiene quindi lo stato `CLOSED — PARTIAL` (6,5/10).
 
 ### A05 — Data Integrity & Data Governance
 

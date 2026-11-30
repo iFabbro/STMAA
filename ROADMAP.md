@@ -1,8 +1,8 @@
 # STMAA — Stato del progetto e lavoro residuo
 
-**Ultimo allineamento:** 27 novembre 2026  
+**Ultimo allineamento:** 30 novembre 2026  
 **Repository:** `iFabbro/STMAA`  
-**Riferimento `main`:** `66fb4466958728bfb385153725c7dc75efde8faf`  
+**Riferimento `main`:** `31a7c0fcb8d2752824cc887c5c19f4a46d8d39b8`  
 **Documentazione primaria di uso e configurazione:** [README.md](README.md)  
 **Registro di evidenza audit:** [A08 Evidence Dossier Register](docs/audit/A08_EVIDENCE_DOSSIER_REGISTER.md)
 
@@ -17,7 +17,7 @@ Il sistema ha raggiunto una base tecnica ampia: pipeline dati, contratti PPO, ba
 | Audit | Stato | Valutazione | Residuo principale |
 |---|---|---:|---|
 | A01 — Software Engineering & Architecture | CLOSED — PASS WITH RESIDUAL RISKS | — | Report originale e mappa finding/remediation/retest non ancora recuperati nel dossier A08. |
-| A02 — Security & Supply Chain | CLOSED — PARTIAL | 6,5/10 | A02-DEP-01 aperto: PyTorch 2.2.2 su macOS Intel non è stato rimediato. |
+| A02 — Security & Supply Chain | CLOSED — PARTIAL | 6,5/10 | Remediation tecnica Intel integrata con PR #406; A02-DEP-01 resta aperto in attesa di mapping advisory originale e retest specifico. |
 | A03 — AI Governance & Model Risk | CLOSED — PASS WITH RESIDUAL RISKS | 8/10 | Holdout PRE-FREEZE / NOT ACTIVE; raccolta non autorizzata. |
 | A04 — Quantitative & Statistical Validation | CLOSED — PASS WITH RESIDUAL RISKS | 7/10 | Seed sensitivity, nessun vantaggio economico robusto dimostrato, costi elevati; comparator exposure-matched multi-seed INCONCLUSIVE. |
 | A05 — Data Governance & Provenance | CLOSED — PASS WITH RESIDUAL RISKS | 7,5/10 | Provenienza persistita ma non centralizzata; i metadati non provano da soli la verità della fonte upstream. |
@@ -51,7 +51,7 @@ La Roadmap di progetto registra il run read-only di 48 ore `8b6f062e-472f-4e3b-8
 Questi punti sono limiti concreti da distinguere dalla chiusura degli audit:
 
 1. **Distribuzione del modello PPO:** il repository non distribuisce ancora ai nuovi checkout un artefatto PPO pre-addestrato, versionato e verificato. Il modello presente nell'ambiente locale di sviluppo non è un pacchetto installabile per ogni utente.
-2. **Rischio dipendenze su macOS Intel:** PyTorch 2.2.2 resta un finding aperto (A02-DEP-01); la compatibilità della piattaforma non equivale alla risoluzione dell'advisory.
+2. **A02-DEP-01 — PyTorch su macOS Intel:** PR #406 ha sostituito il percorso Intel basato su PyTorch 2.2.2 con un ambiente Conda dedicato che installa PyTorch 2.15.0; PR merged il 30 novembre 2026 e 9/9 check CI superati sul PR head. Il finding resta aperto (A02 CLOSED — PARTIAL) finché non sono recuperati il mapping advisory del report originale e un retest specifico rispetto ai criteri dell'audit. La CI verde prova la validazione del percorso di packaging, non la chiusura dell'audit.
 3. **Evidenza A08 incompleta:** report A01/A02 e pacchetto artefatti del run A07 non sono ancora tutti collegati/recuperati nel dossier. Le lacune devono restare esplicite finché non è disponibile la fonte primaria.
 4. **Validazione quantitativa:** i risultati non dimostrano un edge robusto; il comparator exposure-matched multi-seed è inconclusivo. Holdout prospettico non attivo e non autorizzato.
 5. **Limiti operativi A06:** coordinamento multi-host assente, nessun test fault-injection contro broker reale e nessun retest locale completo sul Mac Intel macOS 12.7.6.

@@ -557,7 +557,7 @@ Gli stati sintetici non sostituiscono i report originali, i finding e le relativ
 | [#407](https://github.com/iFabbro/STMAA/pull/407) | Aggiornamento stato A02 e timeout del test multiprocesso su macOS Intel | Merged; CI 9/9 |
 | [#411](https://github.com/iFabbro/STMAA/pull/411) | Inventory `pip-audit` Intel e assert su `torch`/vulnerabilità | Merged; retest Intel documentato |
 | [#414](https://github.com/iFabbro/STMAA/pull/414) | Distribuzione PPO content-addressed e installer atomico | Merged; CI/security checks PASS |
-| [Release `ppo-v1.0.0`](${release}) | Pubblicazione dei tre asset PPO verificati | Asset e hash verificati; installazione isolata PASS |
+| [Release `ppo-v1.0.0`](https://github.com/iFabbro/STMAA/releases/tag/ppo-v1.0.0) | Pubblicazione dei tre asset PPO verificati | Asset e hash verificati; installazione isolata PASS |
 
 ### A01 — Software Engineering & Architecture
 

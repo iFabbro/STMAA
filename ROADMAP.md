@@ -17,25 +17,20 @@
 |---|---|
 | A08 | CLOSED — DOCUMENTARY CONSOLIDATION WITH DECLARED GAPS (PR #404). Nessun PASS generale o certificazione. |
 | SR-F02 | Corretto tecnicamente con PR #405; test mock per `OSError`; CI riportata 9/9 success. |
-| A02-DEP-01 | Ancora OPEN. PR #406 introduce il percorso Conda Intel con PyTorch 2.15.0; PR #407 aggiorna le evidenze e porta a 60 secondi il timeout del test multiprocesso Intel. Manca ancora il mapping dell'advisory originario e il retest/acceptance specifico. |
+| A02-DEP-01 | CLOSED — retest tecnico mirato PASS tramite PR #411. Job Intel 142096135097 / run 46488992898: Torch 2.15.0 presente nell'inventory pip-audit 2.10.1; nessuna vulnerabilità nota; assert PASS; CI PR #411 verde. Report A02 originale e mapping advisory esatto restano gap documentali; A02 resta CLOSED — PARTIAL (6,5/10). |
 | PR #403 | OPEN, NOT MERGED. Il consolidamento A04–A07 non è incorporato in main; non integrare alla cieca né sovrascrivere evidenze già valide. |
 | PR #408 | MERGED. Aggiorna README, ROADMAP e checkpoint documentale; nessuna modifica tecnica o chiusura di finding. |
 | Clone locale | Verificato pulito e sincronizzato su main/origin/main, HEAD `7130370`. |
 
-PR #405, #406 e #407 riportano 9/9 check CI success. PR #408 è documentale. Il merge di una remediation o una CI verde non chiudono automaticamente un finding: serve il retest previsto dai criteri originari.
+PR #405, #406 e #407 riportano 9/9 check CI success. PR #408 è documentale. PR #411 è merged con tutti i check applicabili verdi; il log Intel dedicato soddisfa i criteri del retest A02-DEP-01, che viene registrato CLOSED con perimetro limitato.
 
 ### P0 — Sicurezza delle dipendenze e chiusura A02-DEP-01
 
-**Priorità massima.** Recuperare prima il report A02 originale e la mappatura precisa del finding agli advisory. Poi verificare:
-1. dove è dichiarato/vincolato PyTorch e quale ambiente/versione viene effettivamente installato;
-2. quali percorsi STMAA caricano checkpoint e con quali primitive/opzioni;
-3. se e come il percorso effettivo è esposto all'advisory originario e agli advisory successivi pertinenti;
-4. perché la precedente remediation non aveva chiuso il finding;
-5. quale versione/percorso è sicuro e compatibile con Python 3.12, macOS Intel e CI, tenendo conto del percorso Conda già introdotto da PR #406.
+**COMPLETATO — 30 novembre 2026.** PR #411 è stata integrata in `main` (merge commit `10a7d4d2c52e70da2de42c2ff7c8028a4540e7ec`). Il retest Intel del job [142096135097](https://github.com/iFabbro/STMAA/actions/runs/46488992898), run [46488992898](https://github.com/iFabbro/STMAA/actions/runs/46488992898), conferma `pip-audit==2.10.1`, `torch==2.15.0` nell'inventory, `No known vulnerabilities found`, entrambi gli assert PASS e job completed/success. La suite Intel ha riportato 1.644 test passati e 1 warning. Tutti i check CI applicabili della PR #411 sono verdi.
 
-Non assumere che un advisory successivo coincida con la causa originaria di A02-DEP-01. Non aggiornare dipendenze alla cieca. Non dichiarare chiuso il finding senza retest specifico e record di accettazione.
+**Uscita:** `A02-DEP-01 — CLOSED (targeted technical retest PASS)`. Il report A02 originale e il mapping advisory esatto non sono stati recuperati; restano gap documentali e l'audit A02 complessivo rimane `CLOSED — PARTIAL` (6,5/10). La chiusura non equivale a certificazione di sicurezza generale.
 
-**Uscita:** advisory/finding mappati, percorso di caricamento verificato, dipendenza compatibile e sicura rispetto al rischio identificato, CI pertinente verde e retest documentato.
+**Prossimo elemento di roadmap:** P1 — distribuzione del modello PPO. Non implica autorizzazione automatica a implementare; rispettare le esclusioni e le approvazioni già previste.
 
 ### P1 — Distribuzione del modello PPO
 

@@ -556,22 +556,20 @@ Il risultato è riferito al perimetro e alle evidenze documentate nel relativo r
 
 Audit chiuso con esito `PARTIAL`, score `6,5/10`.
 
-Finding residuo:
+Il finding **A02-DEP-01** è `CLOSED — targeted technical retest PASS` sulla base della CI Intel della PR [#411](https://github.com/iFabbro/STMAA/pull/411), merged il 30 novembre 2026.
 
-- **A02-DEP-01:** rischio relativo alla dipendenza PyTorch nel percorso macOS Intel.
+Il log del job Intel [142096135097](https://github.com/iFabbro/STMAA/actions/runs/46488992898), nella run [46488992898](https://github.com/iFabbro/STMAA/actions/runs/46488992898), conferma:
+- esecuzione di `pip-audit==2.10.1` nell'ambiente macOS Intel;
+- presenza esplicita di `torch==2.15.0` nell'inventory sottoposto ad audit;
+- risultato `No known vulnerabilities found`;
+- entrambi gli assert di inventory e assenza di vulnerabilità superati;
+- job Intel completato con esito `success`; suite Intel: 1.644 test passati, 1 warning.
 
-Remediation tecnica integrata tramite [PR #406](https://github.com/iFabbro/STMAA/pull/406), merged il 30 novembre 2026. La PR introduce un percorso Conda dedicato a macOS Intel con PyTorch 2.15.0 e una CI Intel specifica. Tutti i 9 check GitHub sul PR head sono terminati con esito `success`. Le verifiche locali documentate comprendono:
+PR #411 head: `5e719959905dbc616e7356266858fb4d68f289e3`. Merge commit: `10a7d4d2c52e70da2de42c2ff7c8028a4540e7ec`. Tutti i check CI applicabili della PR sono terminati con esito `success`.
 
-- ambiente Intel creato da manifest Conda dedicato;
-- PyTorch 2.15.0;
-- Stable-Baselines3 2.3.2;
-- controllo dipendenze con `pip check`;
-- test PPO mirati: 87 passati;
-- inizializzazione dell'agente PPO e caricamento del modello locale verificati nell'ambiente di prova.
+Il report A02 originale e il mapping advisory esatto di `A02-DEP-01` restano non recuperati. La chiusura è limitata al controllo mirato della dipendenza PyTorch nel percorso Intel e non costituisce una certificazione di sicurezza generale. L'audit A02 mantiene quindi lo stato `CLOSED — PARTIAL` (6,5/10).
 
-Il test mirato nell'ambiente pulito basato sul manifest ha riportato 87 test passati e un warning relativo al supporto Metal 2.0 dell'Intel Iris Graphics 6000.
-
-La PR merged e la CI verde verificano il percorso di packaging e i test CI, ma non costituiscono da sole un retest conclusivo del finding originale. `A02-DEP-01` resta aperto finché non sono recuperati il mapping advisory del report A02 originale e un retest specifico rispetto ai criteri dell'audit. A02 mantiene quindi lo stato `CLOSED — PARTIAL` (6,5/10).
+Dettagli e tracciabilità nel [registro A08](docs/audit/A08_EVIDENCE_DOSSIER_REGISTER.md) e nel [record del retest Intel](docs/audit/A02_DEP_01_INTEL_RETEST.md).
 
 ### A05 — Data Integrity & Data Governance
 

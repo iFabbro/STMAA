@@ -98,15 +98,36 @@ def _validate_distribution_manifest(value: Any) -> dict[str, Any]:
     return value
 
 
+class _GitHubRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Reject redirects away from GitHub's HTTPS release asset hosts."""
+
+    allowed_hosts = {
+        "github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com"
+    }
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        target = urllib.parse.urlparse(newurl)
+        if (
+            target.scheme != "https"
+            or target.hostname not in self.allowed_hosts
+            or target.port not in (None, 443)
+        ):
+            raise DistributionError("Release asset redirected outside trusted GitHub HTTPS hosts")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
 def _download(url: str, limit: int) -> bytes:
     parsed = urllib.parse.urlparse(url)
     if parsed.scheme != "https" or parsed.hostname not in {
         "github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com"
     }:
         raise DistributionError("Release assets must be served by GitHub over HTTPS")
+    if parsed.port not in (None, 443):
+        raise DistributionError("Unexpected release asset port")
     request = urllib.request.Request(url, headers={"User-Agent": "STMAA-PPO-installer/1"})
+    opener = urllib.request.build_opener(_GitHubRedirectHandler())
     try:
-        with urllib.request.urlopen(request, timeout=30) as response:
+        with opener.open(request, timeout=30) as response:
             final = urllib.parse.urlparse(response.geturl())
             if final.scheme != "https" or final.hostname not in {
                 "github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com"
@@ -211,6 +232,8 @@ def package_release(model_path: Path, metadata_path: Path, release_tag: str, out
         raise DistributionError("Unexpected runtime metadata filename")
 
     output_dir.mkdir(parents=True, exist_ok=True)
+    if any(output_dir.iterdir()):
+        raise DistributionError("Release output directory must be empty")
     model_name = expected_name
     metadata_name = metadata_path.name
     _atomic_write(output_dir / model_name, model)

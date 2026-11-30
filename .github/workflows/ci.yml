@@ -101,11 +101,40 @@ jobs:
         run: uv pip check --python "$CONDA_PREFIX/bin/python"
         shell: micromamba-shell {0}
 
-      - name: Audit Intel environment dependencies (pip-audit)
+      - name: Audit Intel environment dependencies and inventory (pip-audit)
         if: matrix.os == 'macos-15-intel'
         run: |
           python -m pip install --disable-pip-version-check pip-audit==2.10.1
-          pip-audit --local
+          python - <<'PY'
+          import json
+          import subprocess
+          import sys
+
+          result = subprocess.run(
+              ["pip-audit", "--local", "--format", "json"],
+              capture_output=True,
+              text=True,
+          )
+          try:
+              report = json.loads(result.stdout)
+          except json.JSONDecodeError:
+              print(result.stdout)
+              print(result.stderr, file=sys.stderr)
+              raise SystemExit("pip-audit did not produce valid JSON")
+          packages = report.get("dependencies", [])
+          names = {p.get("name", "").lower().replace("_", "-") for p in packages}
+          print("Audited installed distribution inventory:")
+          for package in sorted(packages, key=lambda p: p.get("name", "").lower()):
+              print(f"- {package.get('name')}=={package.get('version')}")
+          if "torch" not in names:
+              raise SystemExit("FAIL: torch is absent from pip-audit inventory")
+          print("PASS: torch is explicitly present in pip-audit inventory")
+          if result.stderr:
+              print(result.stderr, file=sys.stderr)
+          if result.returncode:
+              raise SystemExit(result.returncode)
+          print("PASS: pip-audit reported no known vulnerabilities")
+          PY
         shell: micromamba-shell {0}
 
       - name: Install pinned coverage tooling (uv)

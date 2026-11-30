@@ -11,7 +11,7 @@ On a trusted workstation with a validated local model/runtime-manifest pair:
 
 ```bash
 TAG=ppo-v1.0.0
-OUT=/tmp/stmaa-ppo-release
+OUT=$(mktemp -d /tmp/stmaa-ppo-release.XXXXXX)
 python scripts/ppo_artifact_distribution.py package \
   --model "models/ppo_trading_model.<sha256>.zip" \
   --metadata models/ppo_trading_model.zip.metadata.json \

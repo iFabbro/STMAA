@@ -520,7 +520,7 @@ Il confronto exposure-matched riportato riguarda il seed 42. Non deve essere est
 
 ## Stato degli audit
 
-**Aggiornamento del programma: 29 novembre 2026.**
+**Aggiornamento del programma: 30 novembre 2026.**
 
 La sequenza ufficiale degli audit è:
 
@@ -533,9 +533,18 @@ La sequenza ufficiale degli audit è:
 | A06 | Risk Controls & Execution Safety | `CLOSED` | PASS WITH RESIDUAL RISKS — 8/10 |
 | A03 | AI Governance & Model Risk | `CLOSED` | PASS WITH RESIDUAL RISKS — 8/10 |
 | A04 | Quantitative & Statistical Validation | `CLOSED` | PASS WITH RESIDUAL RISKS — 7/10 |
-| A08 | Audit Readiness & Evidence Dossier | `NOT STARTED` | Prossimo audit approvato |
+| A08 | Audit Readiness & Evidence Dossier | `CLOSED` | Consolidamento documentale completato con gap dichiarati; nessun PASS generale implicito |
 
 Gli stati sintetici non sostituiscono i report originali, i finding e le relative evidenze.
+
+### Aggiornamenti recenti — 30 novembre 2026
+
+| PR | Modifica integrata | Evidenza |
+|---|---|---|
+| [#404](https://github.com/iFabbro/STMAA/pull/404) | Chiusura documentale A08 con gap espliciti | Merged; nessun PASS generale dichiarato |
+| [#405](https://github.com/iFabbro/STMAA/pull/405) | Gestione dell'errore di export metriche nel percorso normale; test di regressione | Merged; CI 9/9 |
+| [#406](https://github.com/iFabbro/STMAA/pull/406) | Packaging PyTorch 2.15.0 su macOS Intel tramite Conda e CI dedicata | Merged; CI 9/9 |
+| [#407](https://github.com/iFabbro/STMAA/pull/407) | Aggiornamento stato A02 e timeout del test multiprocesso su macOS Intel | Merged; CI 9/9 |
 
 ### A01 — Software Engineering & Architecture
 
@@ -627,26 +636,15 @@ Il report automatico originario resta `INCOMPLETE` per il criterio di coverage. 
 
 ### A08 — Audit Readiness & Evidence Dossier
 
-A08 è il prossimo audit numerato approvato ed è `NOT STARTED`.
+A08 è `CLOSED — DOCUMENTARY CONSOLIDATION WITH DECLARED GAPS`. La chiusura è amministrativa/documentale: non rappresenta un PASS complessivo, una certificazione indipendente o una dichiarazione di readiness.
 
-Obiettivo: consolidare le evidenze dei precedenti audit in un dossier interno coerente, verificabile e tracciabile.
-
-Il dossier deve collegare:
+Il dossier consolida la tracciabilità:
 
 `controllo/requisito → evidenza/test → finding → remediation → retest → stato`
 
-Deve inoltre:
+Sono stati inventariati gli audit e le evidenze recuperabili; i report originali A01/A02 e parte del pacchetto artefatti A07 non sono stati tutti recuperati. I gap sono dichiarati nel [registro A08](docs/audit/A08_EVIDENCE_DOSSIER_REGISTER.md) e non devono essere colmati per supposizione.
 
-- inventariare audit, report, artefatti e versioni;
-- distinguere evidenze primarie, documenti storici e informazioni da riconfermare;
-- riepilogare finding aperti, chiusi e rischi residui;
-- indicare i test non eseguiti e i gap documentali;
-- mantenere espliciti i limiti delle verifiche;
-- evitare di ripetere test e benchmark già validi;
-- non colmare lacune con supposizioni o dichiarazioni non supportate.
-
-A08 non equivale a una certificazione indipendente e non autorizza automaticamente nuove verifiche tecniche, broker operations, attivazione holdout o modifiche al modello.
-
+La chiusura A08 non autorizza automaticamente nuove verifiche tecniche, broker operations, attivazione holdout o modifiche al modello. Le attività ulteriori sui gap richiedono una decisione separata e circoscritta.
 ---
 
 ## Soak Paper di 48 ore
@@ -733,13 +731,13 @@ Osservazioni:
 | ID | Severità | Osservazione | Stato |
 |---|---|---|---|
 | SR-F01 | P2 | `broker_executor.py` concentra numerose responsabilità di esecuzione | Osservazione di manutenibilità |
-| SR-F02 | P2 | Export del JSON delle metriche nel percorso normale non gestito uniformemente rispetto ai percorsi di reporting/error handling | Verifica non autorizzata |
+| SR-F02 | P2 | Export del JSON delle metriche nel percorso normale non gestito uniformemente rispetto ai percorsi di reporting/error handling | Remediation integrata con PR #405; test di regressione e CI 9/9 verdi; nessuna chiusura formale di audit implicita |
 | SR-F03 | P2 | Execution lock host-local, non distribuito | Limite operativo documentato |
 | SR-F04 | P3 | Percorsi di recovery e riconciliazione complessi | Osservazione di chiarezza |
 
 La review ha riguardato percorsi selezionati, non una revisione riga per riga dell'intero repository. Non sono stati eseguiti test o benchmark in quella review.
 
-**SR-F02 richiede approvazione esplicita dell'utente prima di qualsiasi verifica, test, modifica o PR.** Non è un prerequisito di A08 e non sostituisce il prossimo audit approvato.
+La remediation SR-F02 è stata integrata tramite [PR #405](https://github.com/iFabbro/STMAA/pull/405): l'errore di export delle metriche nel percorso normale viene intercettato e restituito senza nascondere l'esito degli ordini; è stato aggiunto un test mock per `OSError`. I 9 controlli CI sul commit della PR sono terminati con esito `success`. Questa evidenza documenta la correzione tecnica; non equivale a una certificazione generale del percorso di esecuzione.
 
 ---
 
@@ -794,7 +792,9 @@ STMAA è distribuito con licenza MIT. Consultare il file [`LICENSE`](LICENSE) pe
 
 Questo README è la documentazione tecnica primaria del repository.
 
-**Riferimento dello stato audit:** Roadmap & Status aggiornata al 29 novembre 2026.
+**Riferimento dello stato audit:** Roadmap & Status aggiornata al 30 novembre 2026.  
+**Checkpoint operativo:** [STMAA Checkpoint — 30 novembre 2026](docs/STMAA_CHECKPOINT_2026-11-30.md).  
+**Baseline `main` verificata:** `4b13135a8a8506a52bdfde5fe68772045416a2fd`.
 
 Le informazioni su commit, branch, PR, CI e stato del repository riportate nei documenti di audit sono evidenze storiche datate. Non devono essere interpretate come una verifica live del repository o di GitHub.
 

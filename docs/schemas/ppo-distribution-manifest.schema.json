@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://stmaa.example/schemas/ppo-distribution-manifest.schema.json",
+  "title": "STMAA PPO Distribution Manifest",
+  "description": "Release-level checksums for a model generation and its unchanged PPO runtime manifest.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "release_tag", "model", "runtime_manifest"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "release_tag": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._-]{1,80}$"
+    },
+    "model": {"$ref": "#/$defs/model"},
+    "runtime_manifest": {"$ref": "#/$defs/runtime_manifest"}
+  },
+  "$defs": {
+    "asset": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["filename", "sha256", "size_bytes"],
+      "properties": {
+        "filename": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._-]+$"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "size_bytes": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "model": {
+      "allOf": [
+        {"$ref": "#/$defs/asset"},
+        {
+          "properties": {
+            "filename": {
+              "type": "string",
+              "pattern": "^ppo_trading_model\\.[0-9a-f]{64}\\.zip$"
+            },
+            "size_bytes": {"maximum": 2147483648}
+          }
+        }
+      ]
+    },
+    "runtime_manifest": {
+      "allOf": [
+        {"$ref": "#/$defs/asset"},
+        {
+          "properties": {
+            "filename": {"const": "ppo_trading_model.zip.metadata.json"},
+            "size_bytes": {"maximum": 2097152}
+          }
+        }
+      ]
+    }
+  }
+}

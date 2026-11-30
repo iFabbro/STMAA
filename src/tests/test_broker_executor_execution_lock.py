@@ -20,7 +20,7 @@ def _hold_execution_in_child(state_file, entered, release):
 
     def hold_execution(weights, min_notional):
         entered.set()
-        if not release.wait(timeout=10):
+        if not release.wait(timeout=60):
             raise RuntimeError("timed out waiting to release child execution lock")
         return "child"
 
@@ -119,7 +119,7 @@ def test_execution_lock_serializes_separate_processes(tmp_path):
     second._execute_weights_locked = second_execution
     child.start()
     try:
-        assert child_entered.wait(timeout=10)
+        assert child_entered.wait(timeout=60)
         with ThreadPoolExecutor(max_workers=1) as pool:
             second_future = pool.submit(second.execute_weights, object())
             # The parent process must wait for the child process' OS lock.

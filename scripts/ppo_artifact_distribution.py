@@ -161,7 +161,7 @@ def _artifact_lock(model_path: Path, timeout_seconds: float = 30.0):
     try:
         fd = os.open(lock_path, flags, 0o600)
         if not stat.S_ISREG(os.fstat(fd).st_mode):
-            raise DistributionError("Artifact lock must be a regular file")
+            raise OSError("Artifact lock must be a regular file")
         lock_file = os.fdopen(fd, "a+", encoding="utf-8")
     except OSError as exc:
         if "fd" in locals():

@@ -2,7 +2,7 @@
 
 **Ultimo allineamento:** 30 novembre 2026  
 **Repository:** `iFabbro/STMAA`  
-**Riferimento `main`:** `31a7c0fcb8d2752824cc887c5c19f4a46d8d39b8`  
+**Baseline `main` di partenza verificata:** `4b13135a8a8506a52bdfde5fe68772045416a2fd`  
 **Documentazione primaria di uso e configurazione:** [README.md](README.md)  
 **Registro di evidenza audit:** [A08 Evidence Dossier Register](docs/audit/A08_EVIDENCE_DOSSIER_REGISTER.md)
 
@@ -17,7 +17,7 @@ Il sistema ha raggiunto una base tecnica ampia: pipeline dati, contratti PPO, ba
 | Audit | Stato | Valutazione | Residuo principale |
 |---|---|---:|---|
 | A01 — Software Engineering & Architecture | CLOSED — PASS WITH RESIDUAL RISKS | — | Report originale e mappa finding/remediation/retest non ancora recuperati nel dossier A08. |
-| A02 — Security & Supply Chain | CLOSED — PARTIAL | 6,5/10 | Remediation tecnica Intel integrata con PR #406; A02-DEP-01 resta aperto in attesa di mapping advisory originale e retest specifico. |
+| A02 — Security & Supply Chain | CLOSED — PARTIAL | 6,5/10 | Remediation tecnica Intel integrata con PR #406; PR #407 aggiorna evidenze e test CI. A02-DEP-01 resta aperto in attesa di mapping advisory originale e retest specifico. |
 | A03 — AI Governance & Model Risk | CLOSED — PASS WITH RESIDUAL RISKS | 8/10 | Holdout PRE-FREEZE / NOT ACTIVE; raccolta non autorizzata. |
 | A04 — Quantitative & Statistical Validation | CLOSED — PASS WITH RESIDUAL RISKS | 7/10 | Seed sensitivity, nessun vantaggio economico robusto dimostrato, costi elevati; comparator exposure-matched multi-seed INCONCLUSIVE. |
 | A05 — Data Governance & Provenance | CLOSED — PASS WITH RESIDUAL RISKS | 7,5/10 | Provenienza persistita ma non centralizzata; i metadati non provano da soli la verità della fonte upstream. |
@@ -42,6 +42,10 @@ Il campione storico non autorizza ottimizzazione opportunistica, scelta retrospe
 - La dashboard usa provider locali read-only; le scritture di audit di sessione restano nel lifecycle di `hub.py`.
 - Holdout A03: PRE-FREEZE / NOT ACTIVE / COLLECTION NOT AUTHORIZED.
 
+### Review supplementare SR-F02
+
+La gestione dell'errore di export delle metriche nel percorso normale è stata corretta tramite PR #405. La correzione intercetta l'eccezione di export, preserva l'esito dell'esecuzione già completata e aggiunge un test mock per `OSError`; tutti i 9 check CI sul PR head sono terminati con `success`. Questa remediation tecnica non equivale a una certificazione generale degli altri percorsi di esecuzione.
+
 ### Soak A07
 
 La Roadmap di progetto registra il run read-only di 48 ore `8b6f062e-472f-4e3b-88d9-b692763c61a5`, sul commit `001a66cddf134ea7c5344ff292a1c08d0458c198`, con 2.641 heartbeat e 2.641 shadow observations. Il report automatico resta `INCOMPLETE` per il criterio coverage; due retry market-data sono stati recuperati e l'integrità SQLite è stata riportata `ok`. A07 è stato chiuso con rischi residui secondo la Roadmap di progetto. Questi dati sono riportati dalla Roadmap/handoff: non sono stati rieseguiti durante questo riallineamento. Il report storico A07 relativo al tentativo precedente va preservato, non sovrascritto.
@@ -51,8 +55,8 @@ La Roadmap di progetto registra il run read-only di 48 ore `8b6f062e-472f-4e3b-8
 Questi punti sono limiti concreti da distinguere dalla chiusura degli audit:
 
 1. **Distribuzione del modello PPO:** il repository non distribuisce ancora ai nuovi checkout un artefatto PPO pre-addestrato, versionato e verificato. Il modello presente nell'ambiente locale di sviluppo non è un pacchetto installabile per ogni utente.
-2. **A02-DEP-01 — PyTorch su macOS Intel:** PR #406 ha sostituito il percorso Intel basato su PyTorch 2.2.2 con un ambiente Conda dedicato che installa PyTorch 2.15.0; PR merged il 30 novembre 2026 e 9/9 check CI superati sul PR head. Il finding resta aperto (A02 CLOSED — PARTIAL) finché non sono recuperati il mapping advisory del report originale e un retest specifico rispetto ai criteri dell'audit. La CI verde prova la validazione del percorso di packaging, non la chiusura dell'audit.
-3. **Evidenza A08 incompleta:** report A01/A02 e pacchetto artefatti del run A07 non sono ancora tutti collegati/recuperati nel dossier. Le lacune devono restare esplicite finché non è disponibile la fonte primaria.
+2. **A02-DEP-01 — PyTorch su macOS Intel:** PR #406 ha sostituito il percorso Intel basato su PyTorch 2.2.2 con un ambiente Conda dedicato che installa PyTorch 2.15.0; PR #407 ha aggiornato il registro documentale e aumentato il timeout del test multiprocesso Intel senza modificare il codice di produzione. Entrambe sono merged; CI PR #407 9/9 verde. Il finding resta aperto (A02 CLOSED — PARTIAL) finché non sono recuperati il mapping advisory del report originale e un retest specifico rispetto ai criteri dell'audit. La CI verde prova la validazione del percorso di packaging e del test, non la chiusura dell'audit.
+3. **Gap documentali A08:** il dossier è chiuso sul piano documentale tramite PR #404, ma report A01/A02 e pacchetto artefatti del run A07 non sono ancora tutti collegati/recuperati. La chiusura non elimina tali lacune: devono restare esplicite finché non è disponibile la fonte primaria.
 4. **Validazione quantitativa:** i risultati non dimostrano un edge robusto; il comparator exposure-matched multi-seed è inconclusivo. Holdout prospettico non attivo e non autorizzato.
 5. **Limiti operativi A06:** coordinamento multi-host assente, nessun test fault-injection contro broker reale e nessun retest locale completo sul Mac Intel macOS 12.7.6.
 6. **Runbook e operatività di prodotto:** procedure di distribuzione/aggiornamento del modello, gestione backup/restore e gestione incidenti devono essere definite prima di un impiego esterno affidabile. Non sono state validate come capacità complete dal presente riallineamento.

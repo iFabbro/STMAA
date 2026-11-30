@@ -2,7 +2,7 @@
 
 **Ultimo allineamento:** 30 novembre 2026  
 **Repository:** `iFabbro/STMAA`  
-**Riferimento `main`:** `4b13135a8a8506a52bdfde5fe68772045416a2fd`  
+**Baseline `main` di partenza verificata:** `4b13135a8a8506a52bdfde5fe68772045416a2fd`  
 **Documentazione primaria di uso e configurazione:** [README.md](README.md)  
 **Registro di evidenza audit:** [A08 Evidence Dossier Register](docs/audit/A08_EVIDENCE_DOSSIER_REGISTER.md)
 
@@ -42,6 +42,10 @@ Il campione storico non autorizza ottimizzazione opportunistica, scelta retrospe
 - La dashboard usa provider locali read-only; le scritture di audit di sessione restano nel lifecycle di `hub.py`.
 - Holdout A03: PRE-FREEZE / NOT ACTIVE / COLLECTION NOT AUTHORIZED.
 
+### Review supplementare SR-F02
+
+La gestione dell'errore di export delle metriche nel percorso normale è stata corretta tramite PR #405. La correzione intercetta l'eccezione di export, preserva l'esito dell'esecuzione già completata e aggiunge un test mock per `OSError`; tutti i 9 check CI sul PR head sono terminati con `success`. Questa remediation tecnica non equivale a una certificazione generale degli altri percorsi di esecuzione.
+
 ### Soak A07
 
 La Roadmap di progetto registra il run read-only di 48 ore `8b6f062e-472f-4e3b-88d9-b692763c61a5`, sul commit `001a66cddf134ea7c5344ff292a1c08d0458c198`, con 2.641 heartbeat e 2.641 shadow observations. Il report automatico resta `INCOMPLETE` per il criterio coverage; due retry market-data sono stati recuperati e l'integrità SQLite è stata riportata `ok`. A07 è stato chiuso con rischi residui secondo la Roadmap di progetto. Questi dati sono riportati dalla Roadmap/handoff: non sono stati rieseguiti durante questo riallineamento. Il report storico A07 relativo al tentativo precedente va preservato, non sovrascritto.
@@ -56,7 +60,6 @@ Questi punti sono limiti concreti da distinguere dalla chiusura degli audit:
 4. **Validazione quantitativa:** i risultati non dimostrano un edge robusto; il comparator exposure-matched multi-seed è inconclusivo. Holdout prospettico non attivo e non autorizzato.
 5. **Limiti operativi A06:** coordinamento multi-host assente, nessun test fault-injection contro broker reale e nessun retest locale completo sul Mac Intel macOS 12.7.6.
 6. **Runbook e operatività di prodotto:** procedure di distribuzione/aggiornamento del modello, gestione backup/restore e gestione incidenti devono essere definite prima di un impiego esterno affidabile. Non sono state validate come capacità complete dal presente riallineamento.
-7. **SR-F02:** la gestione dell'errore di export metriche nel percorso normale è stata corretta tramite PR #405, con test mock di regressione e CI 9/9 verde. La remediation tecnica è registrata; non estendere questa evidenza ad altri percorsi o a una certificazione generale.
 
 Questi gap non sono una nuova audit campaign né autorizzano automaticamente nuovi workstream. La loro priorità e il relativo perimetro vanno decisi dopo il completamento di A08.
 

@@ -413,13 +413,23 @@ Il caricamento verifica la compatibilità del contratto, del nome dell'artefatto
 
 Lo SHA-256 verifica l'integrità dei byte rispetto all'hash atteso. **Non dimostra che un artefatto sia sicuro, affidabile o proveniente da una fonte attendibile.** Non caricare modelli non fidati.
 
-I file di modello e runtime presenti in un ambiente locale non devono essere considerati automaticamente parte del repository o distribuiti ai nuovi utenti.
+I file di modello e runtime non vengono committati nel repository. La distribuzione del modello pre-addestrato avviene tramite la GitHub Release versionata descritta in [PPO artifact distribution](docs/PPO_ARTIFACT_DISTRIBUTION.md).
 
 ### Disponibilità del modello
 
-Alla data di aggiornamento di questo README, il modello PPO pre-addestrato non risulta distribuito come artefatto versionato e installabile in un nuovo checkout. Il modello presente nell'ambiente locale di sviluppo non equivale a un pacchetto distribuibile.
+Il modello PPO pre-addestrato è pubblicato nella GitHub Release [STMAA PPO `ppo-v1.0.0`](https://github.com/iFabbro/STMAA/releases/tag/ppo-v1.0.0). La Release contiene il distribution manifest, l'archivio content-addressed e il runtime manifest invariato. Pesi e metadati runtime non sono committati nel repository.
 
-Il packaging e la distribuzione di un modello pre-addestrato verificato restano un gap di prodotto.
+Per installare il modello nel checkout target, seguire il runbook [PPO artifact distribution](docs/PPO_ARTIFACT_DISTRIBUTION.md). Esempio:
+
+```bash
+python3 scripts/ppo_artifact_distribution.py install \
+  --manifest-url "https://github.com/iFabbro/STMAA/releases/download/ppo-v1.0.0/ppo-distribution-manifest.json" \
+  --models-dir models
+```
+
+L'installer verifica manifest, dimensioni e SHA-256 degli asset, quindi pubblica il runtime manifest in modo atomico. Non deserializza il modello e non accede al broker. Non eseguire l'installazione mentre un processo STMAA è attivo; il lock è host-local, non distribuito.
+
+**Verifica 30 novembre 2026:** installazione eseguita con esito PASS in una directory `models` temporanea e isolata, usando il checkout locale. Il file installato e il riferimento nel runtime manifest hanno SHA-256 `fc4f70c21547484e4a45f5c486fa5389f7f6334c653837696ba2d859dddc0318`; `contract_version=7`. I file nella directory `~/Projects/STMAA/models` sono rimasti invariati. La prova da un clone realmente pulito e il caricamento/inferenza del modello non sono stati eseguiti.
 
 ### Training
 
@@ -545,6 +555,9 @@ Gli stati sintetici non sostituiscono i report originali, i finding e le relativ
 | [#405](https://github.com/iFabbro/STMAA/pull/405) | Gestione dell'errore di export metriche nel percorso normale; test di regressione | Merged; CI 9/9 |
 | [#406](https://github.com/iFabbro/STMAA/pull/406) | Packaging PyTorch 2.15.0 su macOS Intel tramite Conda e CI dedicata | Merged; CI 9/9 |
 | [#407](https://github.com/iFabbro/STMAA/pull/407) | Aggiornamento stato A02 e timeout del test multiprocesso su macOS Intel | Merged; CI 9/9 |
+| [#411](https://github.com/iFabbro/STMAA/pull/411) | Inventory `pip-audit` Intel e assert su `torch`/vulnerabilità | Merged; retest Intel documentato |
+| [#414](https://github.com/iFabbro/STMAA/pull/414) | Distribuzione PPO content-addressed e installer atomico | Merged; CI/security checks PASS |
+| [Release `ppo-v1.0.0`](${release}) | Pubblicazione dei tre asset PPO verificati | Asset e hash verificati; installazione isolata PASS |
 
 ### A01 — Software Engineering & Architecture
 
@@ -710,7 +723,7 @@ I principali limiti documentati del progetto sono:
 1. **Redditività non dimostrata:** il benchmark A04 non dimostra un vantaggio economico robusto del PPO.
 2. **Sensibilità al seed:** i risultati dei tre seed PPO differiscono in modo rilevante.
 3. **Costi di esecuzione simulati:** i costi medi del PPO sono elevati rispetto al benchmark equal-weight statico.
-4. **Distribuzione modello:** il modello PPO pre-addestrato non risulta ancora distribuito come artefatto versionato e installabile nei nuovi checkout.
+4. **Distribuzione modello:** la Release `ppo-v1.0.0` è pubblicata e l'installazione isolata è stata verificata; la prova da clone pulito e il runbook completo di aggiornamento/rollback operativo restano da validare.
 5. **Provenienza dati:** la persistenza dei manifest migliora la tracciabilità, ma non prova la veridicità indipendente della fonte upstream.
 6. **Lock single-host:** il lock di esecuzione non è distribuito.
 7. **Race guard-to-SDK:** rimane una finestra tra il controllo locale finale e l'invocazione dell'SDK.
@@ -794,7 +807,7 @@ Questo README è la documentazione tecnica primaria del repository.
 
 **Riferimento dello stato audit:** Roadmap & Status aggiornata al 30 novembre 2026.  
 **Checkpoint operativo:** [STMAA Checkpoint — 30 novembre 2026](docs/STMAA_CHECKPOINT_2026-11-30.md).  
-**Baseline `main` di partenza verificata:** `4b13135a8a8506a52bdfde5fe68772045416a2fd`.
+**Baseline `main` verificata dopo PR #414:** `9a4b072d1897c18ff33cd4c5e824de0de7b03afc`.
 
 Le informazioni su commit, branch, PR, CI e stato del repository riportate nei documenti di audit sono evidenze storiche datate. Non devono essere interpretate come una verifica live del repository o di GitHub.
 

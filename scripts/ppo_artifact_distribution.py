@@ -219,10 +219,10 @@ def package_release(model_path: Path, metadata_path: Path, release_tag: str, out
     digest = _sha256(model)
     try:
         runtime = json.loads(metadata)
-    if not isinstance(runtime, dict):
-        raise DistributionError("Runtime metadata must be a JSON object")
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise DistributionError("Runtime metadata is not valid JSON") from exc
+    if not isinstance(runtime, dict):
+        raise DistributionError("Runtime metadata must be a JSON object")
     expected_name = f"ppo_trading_model.{digest}.zip"
     if runtime.get("model_sha256") != digest or runtime.get("artifact_file") != expected_name:
         raise DistributionError("Runtime metadata does not identify the supplied model bytes")
@@ -280,10 +280,10 @@ def install_release(manifest_url: str, models_dir: Path) -> Path:
 
     try:
         runtime = json.loads(metadata_bytes)
-    if not isinstance(runtime, dict):
-        raise DistributionError("Downloaded runtime manifest must be a JSON object")
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise DistributionError("Downloaded runtime manifest is not valid JSON") from exc
+    if not isinstance(runtime, dict):
+        raise DistributionError("Downloaded runtime manifest must be a JSON object")
     if runtime.get("model_sha256") != model_info["sha256"]:
         raise DistributionError("Runtime manifest model_sha256 does not match release model")
     if runtime.get("artifact_file") != model_info["filename"]:

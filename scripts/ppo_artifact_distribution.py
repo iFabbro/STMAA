@@ -220,7 +220,7 @@ def install_release(manifest_url: str, models_dir: Path) -> Path:
         distribution = _validate_distribution_manifest(json.loads(manifest_bytes))
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise DistributionError("Distribution manifest is not valid JSON") from exc
-    expected_suffix = f"/releases/download/{distribution["release_tag"]}/ppo-distribution-manifest.json"
+    expected_suffix = f"/releases/download/{distribution['release_tag']}/ppo-distribution-manifest.json"
     if not urllib.parse.urlparse(manifest_url).path.endswith(expected_suffix):
         raise DistributionError("Manifest URL must identify the matching GitHub Release tag")
     base_url = manifest_url.rsplit("/", 1)[0] + "/"

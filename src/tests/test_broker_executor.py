@@ -1057,6 +1057,51 @@ def test_positions_omitted_from_target_weights_are_closed(alpaca_env, monkeypatc
     assert str(submitted[0].side).lower().endswith("sell")
 
 
+def test_execute_weights_returns_order_when_normal_metrics_export_fails(
+    alpaca_env, monkeypatch
+):
+    from types import SimpleNamespace
+
+    executor = BrokerExecutor()
+    executor.state["risk_peak_portfolio_value"] = 10000.0
+    positions = {"AAPL": {"market_value": -500.0, "qty": -5.0}}
+    monkeypatch.setattr(executor, "get_account_status", lambda: {
+        "cash": 10000.0, "portfolio_value": 10000.0,
+        "buying_power": 10000.0, "equity": 10000.0,
+        "account_data_fresh": True,
+    })
+    monkeypatch.setattr(executor, "get_positions", lambda: positions.copy())
+    monkeypatch.setattr(executor, "_get_open_orders", lambda: [])
+    monkeypatch.setattr(executor, "_get_prices_from_bars", lambda tickers: {"AAPL": 100.0})
+    submitted = []
+
+    def submit_order(request):
+        submitted.append(request)
+        return SimpleNamespace(
+            id="normal-order-1", status="accepted",
+            type=request.type, limit_price=getattr(request, "limit_price", None),
+        )
+
+    monkeypatch.setattr(executor.trading_client, "submit_order", submit_order)
+    # Baseline verification may replace the metrics instance; patch the
+    # class method so the export failure remains injected on the active instance.
+    monkeypatch.setattr(
+        type(executor.metrics),
+        "write_metrics_json",
+        lambda _self, *args, **kwargs: (_ for _ in ()).throw(
+            OSError("metrics disk unavailable")
+        ),
+    )
+
+    result = executor.execute_weights(
+        PortfolioWeights(weights=np.array([0.0]), tickers=["AAPL"])
+    )
+
+    assert len(submitted) == 1
+    assert result["orders"][0]["order_id"] == "normal-order-1"
+    assert result["metrics_export_error"] == "metrics disk unavailable"
+
+
 def test_zero_buying_power_still_allows_short_cover(alpaca_env, monkeypatch):
     from types import SimpleNamespace
 

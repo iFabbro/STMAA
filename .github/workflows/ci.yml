@@ -54,25 +54,75 @@ jobs:
       - name: Verify dependency lock
         run: uv lock --check
 
-      - name: Install locked dependencies
+      - name: Set up Conda-forge environment (macOS Intel)
+        if: matrix.os == 'macos-15-intel'
+        uses: mamba-org/setup-micromamba@f457c30a868e4760d3a6fcea5f25dc655b8edf39 # v3.2.1
+        with:
+          environment-file: environment-intel.yml
+          environment-name: stmaa-intel
+          cache-environment: true
+          init-shell: bash
+          generate-run-shell: true
+
+      - name: Install locked dependencies (uv)
+        if: matrix.os != 'macos-15-intel'
         env:
           UV_HTTP_TIMEOUT: "120"
           UV_HTTP_RETRIES: "10"
         run: uv sync --locked --group dev
 
-      - name: Verify installed dependency consistency
+      - name: Export locked dependencies (macOS Intel)
+        if: matrix.os == 'macos-15-intel'
+        run: >-
+          uv export --locked --format requirements-txt --no-emit-project
+          --no-default-groups --group dev
+          --no-emit-package torch
+          --no-emit-package stable-baselines3
+          --no-emit-package numpy
+          --no-emit-package pandas
+          --no-emit-package matplotlib
+          --no-emit-package gymnasium
+          --output-file "$RUNNER_TEMP/stmaa-intel-requirements.txt"
+
+      - name: Install locked dependencies (macOS Intel)
+        if: matrix.os == 'macos-15-intel'
+        run: |
+          uv pip install --python "$CONDA_PREFIX/bin/python" --require-hashes --no-deps -r "$RUNNER_TEMP/stmaa-intel-requirements.txt"
+          uv pip install --python "$CONDA_PREFIX/bin/python" --no-deps stable-baselines3==2.3.2
+          uv pip install --python "$CONDA_PREFIX/bin/python" --no-deps pytest-cov==6.2.1 coverage==7.10.6
+        shell: micromamba-shell {0}
+
+      - name: Verify installed dependency consistency (uv)
+        if: matrix.os != 'macos-15-intel'
         run: uv pip check
 
-      - name: Install pinned coverage tooling
+      - name: Verify installed dependency consistency (macOS Intel)
+        if: matrix.os == 'macos-15-intel'
+        run: uv pip check --python "$CONDA_PREFIX/bin/python"
+        shell: micromamba-shell {0}
+
+      - name: Install pinned coverage tooling (uv)
+        if: matrix.os != 'macos-15-intel'
         run: uv pip install --python .venv/bin/python pytest-cov==6.2.1 coverage==7.10.6
 
-      - name: Run full cross-platform test suite with line and branch coverage
+      - name: Run cross-platform test suite with line and branch coverage (uv)
+        if: matrix.os != 'macos-15-intel'
         run: >-
           uv run --locked --no-sync pytest src/tests tests -q
           --cov-config=pyproject.toml
           --cov
           --cov-report=term-missing:skip-covered
           --cov-report=xml:coverage.xml
+
+      - name: Run cross-platform test suite with line and branch coverage (macOS Intel)
+        if: matrix.os == 'macos-15-intel'
+        run: >-
+          python -m pytest src/tests tests -q
+          --cov-config=pyproject.toml
+          --cov
+          --cov-report=term-missing:skip-covered
+          --cov-report=xml:coverage.xml
+        shell: micromamba-shell {0}
 
       - name: Upload coverage report
         if: always()

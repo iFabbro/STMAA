@@ -1083,10 +1083,14 @@ def test_execute_weights_returns_order_when_normal_metrics_export_fails(
         )
 
     monkeypatch.setattr(executor.trading_client, "submit_order", submit_order)
+    # Baseline verification may replace the metrics instance; patch the
+    # class method so the export failure remains injected on the active instance.
     monkeypatch.setattr(
-        executor.metrics,
+        type(executor.metrics),
         "write_metrics_json",
-        lambda *args, **kwargs: (_ for _ in ()).throw(OSError("metrics disk unavailable")),
+        lambda _self, *args, **kwargs: (_ for _ in ()).throw(
+            OSError("metrics disk unavailable")
+        ),
     )
 
     result = executor.execute_weights(

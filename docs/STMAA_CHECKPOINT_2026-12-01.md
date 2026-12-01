@@ -33,17 +33,24 @@ La validazione applicativa ha controllato le shape attese per 7 ticker (osservaz
 
 **Perimetro:** nessun training/retraining, nessuna connessione o mutazione broker, nessun ordine, nessuna modifica a `.env`, configurazioni protette, caps, runtime o modelli del checkout principale. La prova dimostra caricamento e inferenza deterministica di base; non dimostra prestazioni, robustezza su dati di mercato o readiness operativa.
 
-## Stato P2 — First-run onboarding utente
+## Stato P2 — First-run onboarding
 
-**PARTIAL — non chiuso.**
+**CLOSED — PASS WITH RESIDUAL RISKS (1 dicembre 2026, PR #425).**
 
-La prova sopra completa il prerequisito P1 della distribuzione PPO da clone pulito e verifica il caricamento del checkpoint nel percorso Intel. Non dimostra ancora il completamento end-to-end dell'installazione utente.
+Criterio di uscita: installazione da zero seguendo il README senza interventi tecnici manuali non documentati.
 
-Il criterio P2 resta quello della Roadmap: installazione da zero seguendo il README, senza interventi tecnici manuali non documentati. Nel perimetro di questa sessione non sono stati registrati come completati l'intero wizard `first_run.py`, il ciclo completo `doctor.py` sul clone pulito e tutte le verifiche di configurazione/feed/account previste dal flusso. Non inferire PASS da verifiche svolte in checkout o sessioni precedenti.
+Evidenze:
+- First-run wizard eseguito in root temporanea con `python first_run.py --root /tmp/stmaa-first-run.3BrmEZ`: creato `.env` con permessi `600`; nessun valore credenziale mostrato; il secondo avvio ha rifiutato di sovrascrivere il file esistente.
+- Doctor sul clone isolato macOS Intel: `PASS 12/12`, zero warning, zero failure; Conda `stmaa-intel`, Python 3.12.16, configurazione Paper e dipendenze rilevate.
+- Paper preflight: `PASS 5/5`, read-only; autenticazione Paper, snapshot account/posizioni e assenza ordini aperti verificati; `broker_mutations=0`, `local_writes=0`.
+- Il bootstrap Paper non è stato ripetuto perché il relativo file di stato era già presente; il README prescrive di saltarlo in tale condizione.
+- PR #425 aggiunge al README i comandi Intel corretti per First-Run e Paper preflight. I quattro workflow CI/security sono terminati tutti in success; merge commit `c93f2cda95ae6bdd73a887c2d6a25d5d71c8da9a`.
+
+**Residui:** il clone conteneva già `.env`, quindi il wizard è stato testato separatamente in una root temporanea, mentre Doctor e Paper preflight sono stati verificati sul clone. Non viene dichiarato un feed test indipendente, poiché il README non definisce un comando separato per tale verifica in questo flusso. Nessuna broker mutation, ordine, scrittura locale o operazione Live.
 
 ## Prossimo passo
 
-Riprendere il flusso P2 dal punto successivo del README sullo stesso clone isolato, verificando solo gli step ancora non coperti e senza ripetere l'installazione PPO o i test già PASS. Mantenere il perimetro read-only/mock-first; qualsiasi accesso autenticato all'account Paper resta subordinato alle autorizzazioni già definite.
+P2 è chiuso. Il prossimo task approvato è P3 — Affidabilità operativa, secondo la Roadmap. Non ripetere l'installazione PPO, il wizard, Doctor o Paper preflight senza un trigger concreto. Mantenere il perimetro read-only/mock-first; qualsiasi accesso autenticato all'account Paper resta subordinato alle autorizzazioni già definite.
 
 ## Vincoli
 

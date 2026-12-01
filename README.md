@@ -281,7 +281,11 @@ Non committare `.env`, API key, secret, token o altri dati sensibili. Non sovras
 Per una nuova installazione è disponibile il wizard:
 
 ```bash
+# Linux / macOS Apple Silicon
 uv run python first_run.py
+
+# macOS Intel, dopo conda activate stmaa-intel
+python first_run.py
 ```
 
 Il wizard è progettato per:
@@ -359,7 +363,11 @@ Dopo un bootstrap completato, eseguire il Paper preflight seguente.
 Il comando:
 
 ```bash
+# Linux / macOS Apple Silicon
 uv run python paper_preflight.py
+
+# macOS Intel, dopo conda activate stmaa-intel
+python paper_preflight.py
 ```
 
 è una diagnostica separata dal ciclo di trading. Verifica in modalità read-only l'accesso all'account Paper, le posizioni, gli ordini aperti e la riconciliazione dello stato locale.

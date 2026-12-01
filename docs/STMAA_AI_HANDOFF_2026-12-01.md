@@ -14,9 +14,9 @@
 
 ## Task attivo
 
-**P2 — First-run onboarding: IN PROGRESS / PARTIAL.** Il clone pulito macOS Intel ha completato l'installazione della Release PPO e il caricamento SB3 attraverso `PPOAgent.load()`; lifecycle `model_loaded`, `model_validated` e `inference_available` tutti `True`. Questo chiude il residuo P1 della prova da clone pulito. Il criterio P2 resta: installazione da zero seguendo il README senza interventi tecnici manuali non documentati. Il flusso utente end-to-end (wizard, doctor e verifiche di configurazione/feed/account) non è ancora documentato come completato.
+**P3 — Affidabilità operativa: NEXT APPROVED TASK.** P2 — First-run onboarding è chiuso con `PASS WITH RESIDUAL RISKS` dopo il merge della PR #425. Le evidenze e i limiti sono registrati in `ROADMAP.md` e `docs/STMAA_CHECKPOINT_2026-12-01.md`.
 
-Il focus onboarding è la priorità operativa indicata dall'ultima istruzione esplicita dell'utente. Il residuo documentale P0 A02 (report originale e advisory mapping) resta aperto/deferito, non chiuso.
+P1 clean-clone distribution/load resta PASS. Non ripetere wizard, Doctor, Paper preflight o test PPO già superati senza un trigger concreto. Il residuo documentale P0 A02 (report originale/advisory mapping) resta un gap deferito, non il prossimo task.
 
 ## Evidenze da non ripetere
 

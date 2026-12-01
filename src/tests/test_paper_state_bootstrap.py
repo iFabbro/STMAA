@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -32,7 +33,11 @@ def test_bootstrap_persists_verified_paper_identity(configured_bootstrap, tmp_pa
 
         def get_account_status(self):
             self.state_file.parent.mkdir(parents=True)
-            self.state_file.write_text("{}", encoding="utf-8")
+            self.state_file.write_text(json.dumps({
+                "account_mode": "paper",
+                "account_id": "paper-account-id",
+                "account_data_fresh": True,
+            }), encoding="utf-8")
             return {
                 "status": "active",
                 "trading_blocked": False,

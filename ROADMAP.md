@@ -197,3 +197,18 @@ La prossima attività documentale residua è recuperare il report A02 originale,
 Proseguire la verifica end-to-end dell'onboarding da un clone realmente pulito, usando esclusivamente la procedura README e il percorso di installazione previsto per la piattaforma. Criterio di uscita P2: installazione da zero completata seguendo il README, senza interventi tecnici manuali non documentati. Riutilizzare i test mirati già verdi di PR #416; non ripeterli senza modifiche pertinenti. La verifica da clone pulito della distribuzione PPO resta prerequisito/residuo P1 e va integrata in questo percorso, senza modificare il modello o il runtime esistente.
 
 **Esclusioni:** nessuna broker mutation o Live Trading; nessuna modifica a `.env`, configurazione protetta, caps, modelli, runtime, holdout o account Paper; nessun PPO tuning/retraining; nessun nuovo audit; nessun edit diretto su `main`.
+
+
+---
+
+## Aggiornamento continuità — 1 dicembre 2026 (clone pulito macOS Intel)
+
+**Evidenza P1 — distribuzione PPO: PASS.** Dal clone separato `~/Projects/STMAA-onboarding-check` (baseline `eb8bfcfac6dbbb0b00a339c037845b3ac3a3f75b`) è stata eseguita l'installazione della Release `ppo-v1.0.0` in `/tmp/stmaa-ppo-install.LjJjBV`. Il modello content-addressed ha SHA-256 `fc4f70c21547484e4a45f5c486fa5389f7f6334c653837696ba2d859dddc0318`, corrispondente al digest nel runtime manifest; `contract_version=7`; il controllo ZIP non ha rilevato errori.
+
+Il caricamento è stato poi verificato attraverso il percorso applicativo `PPOAgent.load()`, che ha chiamato realmente `stable_baselines3.PPO.load()` sul buffer verificato e ha superato `_validate_loaded_model()`. Lifecycle osservato: `ppo_initialized=True`, `model_discovered=True`, `model_loaded=True`, `model_validated=True`, `inference_available=True`. La validazione ha controllato shape observation/action (43/7), bounds [-1, 1], timestep positivi e inferenza deterministica su osservazione zero con output valido e finito.
+
+Ambiente: macOS 12.7.6 Intel x86_64, Conda `stmaa-intel`, Python 3.12.16, PyTorch 2.15.0, Stable-Baselines3 2.3.2. Nessun training, broker access/mutation, ordine o modifica a configurazioni/modelli protetti. Questa evidenza chiude il residuo P1 del test di distribuzione da clone pulito e caricamento checkpoint; non attesta performance o validazione end-to-end del trading.
+
+**Stato P2 — First-run onboarding: PARTIAL, non chiuso.** Il prerequisito di distribuzione/caricamento PPO è soddisfatto. Resta da completare e registrare il flusso utente end-to-end previsto dal README, inclusi wizard first-run, diagnostica locale e verifiche previste di configurazione/feed/account. Il criterio di uscita resta: installazione da zero completata seguendo il README, senza interventi tecnici manuali non documentati.
+
+**Prossimo passo operativo:** continuare sul clone isolato dal successivo step README non ancora verificato; riutilizzare la prova P1 appena completata e i test mirati PR #416 senza ripeterli. Nessun broker mutation/Live Trading, nessuna modifica a `.env`, configurazioni protette, caps, runtime, modelli o holdout. Dettagli e output nel [checkpoint onboarding 1 dicembre 2026](docs/STMAA_CHECKPOINT_2026-12-01.md).

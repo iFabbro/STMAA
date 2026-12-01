@@ -334,6 +334,26 @@ uv pip check
 
 Non è necessario eseguire l'intera suite dopo ogni modifica: scegliere i test pertinenti alla modifica e utilizzare la CI richiesta dal repository.
 
+### Bootstrap iniziale dello stato Paper
+
+Dopo aver completato First-Run Setup e Doctor, inizializzare lo stato locale una sola volta:
+
+```bash
+# Linux / macOS Apple Silicon
+uv run python paper_state_bootstrap.py
+
+# macOS Intel, dopo conda activate stmaa-intel
+python paper_state_bootstrap.py
+```
+
+Il comando valida la configurazione Paper e, solo se il file di stato non esiste già, esegue tramite `BrokerExecutor.get_account_status()` una lettura dell'account Alpaca (con retry limitati per errori di trasporto). Richiede account attivo, trading non bloccato, snapshot fresco e ID account verificato; quindi persiste atomicamente lo stato locale in `logs/execution/broker_state.json` o nel percorso esplicitamente configurato.
+
+**Questa procedura effettua una scrittura locale** e può creare file di lock e log. Non legge posizioni o ordini, non invia/cancella/sostituisce/chiude ordini e non avvia il ciclo di trading. Non è un preflight completo.
+
+Il comando rifiuta di sovrascrivere uno stato già presente. Se il file esiste, non cancellarlo per ripetere il bootstrap: passare direttamente al Paper preflight e investigare separatamente eventuali errori di riconciliazione.
+
+Dopo un bootstrap completato, eseguire il Paper preflight seguente.
+
 ### Paper preflight
 
 Il comando:

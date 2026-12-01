@@ -110,7 +110,9 @@ Priorità ultima. Mantenere congelato il modello e non avviare tuning/retraining
 
 ### Prossimo intervento approvato
 
-**P0 — recupero della fonte originaria di A02-DEP-01 e verifica mirata del percorso PyTorch/checkpoint.** Iniziare con l'inventario documentale e delle dipendenze; nessuna modifica di codice o dipendenze prima di aver stabilito advisory, percorso esposto e criteri di retest.
+**P3 — Affidabilità operativa.** Procedere con gli scenari e i criteri già definiti nella sezione P3, in ambiente isolato e senza workstream paralleli. P2 è chiuso con PASS WITH RESIDUAL RISKS dopo PR #425.
+
+Il residuo documentale P0 A02 (report originale/advisory mapping non recuperato) resta dichiarato come gap di provenienza, ma non è il prossimo task operativo e non giustifica nuove scansioni o retest senza evidenza concreta.
 
 ---
 ## Stato e perimetro

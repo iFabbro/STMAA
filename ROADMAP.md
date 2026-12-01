@@ -1,8 +1,8 @@
 # STMAA — Stato del progetto e lavoro residuo
 
-**Ultimo allineamento:** 1 dicembre 2026 — PR #422, ricostruzione documentale A02  
+**Ultimo allineamento:** 1 dicembre 2026 — PR #425, correzione README onboarding Intel  
 **Repository:** `iFabbro/STMAA`  
-**Baseline main aggiornata con PR #422:** merge commit `6e7038f1f3fe5a43c5e2c516f177272a65233220`  
+**Baseline main aggiornata con PR #425:** merge commit `c93f2cda95ae6bdd73a887c2d6a25d5d71c8da9a`  
 **Documentazione primaria di uso e configurazione:** [README.md](README.md)  
 **Registro di evidenza audit:** [A08 Evidence Dossier Register](docs/audit/A08_EVIDENCE_DOSSIER_REGISTER.md)
 
@@ -56,14 +56,16 @@ Asset verificati:
 
 ### P2 — First-run onboarding
 
-Rendere l'installazione utilizzabile da un utente non sviluppatore:
-- procedura guidata e ripetibile;
-- rilevamento delle dipendenze e verifica di piattaforma;
-- controllo di modello, configurazione, feed e account;
-- diagnostica chiara tramite `doctor.py`;
-- errori comprensibili e comportamento fail-closed in assenza di requisiti.
+**Stato: CLOSED — PASS WITH RESIDUAL RISKS (1 dicembre 2026, PR #425).**
 
-**Uscita:** installazione da zero completata seguendo il README, senza interventi tecnici manuali non documentati.
+Il criterio di uscita — installazione da zero seguendo il README senza interventi tecnici manuali non documentati — è soddisfatto sulla base delle verifiche isolate documentate nel checkpoint:
+- First-run wizard: eseguito con `first_run.py --root /tmp/stmaa-first-run.3BrmEZ`; creato `.env` con permessi `600`, senza mostrare valori delle credenziali; il secondo avvio ha rifiutato correttamente la sovrascrittura.
+- Doctor: `PASS 12/12`, zero warning e zero failure, su clone isolato macOS Intel nell'ambiente Conda `stmaa-intel`.
+- Paper preflight: `PASS 5/5`, read-only; endpoint Paper, autenticazione, snapshot posizioni e stato ordini verificati; nessuna broker mutation e nessuna scrittura locale.
+- Stato Paper bootstrap: il file di stato era già presente; il README prevede di saltare il bootstrap in questo caso, quindi non è stato cancellato né rigenerato.
+- PR #425 ha corretto il README aggiungendo i comandi Intel Conda per `first_run.py` e `paper_preflight.py`; PR merged dopo tutti i quattro workflow CI/security in success.
+
+**Residui e limiti:** il wizard è stato provato in una directory temporanea separata perché il clone di verifica conteneva già `.env`; Doctor e Paper preflight sono stati eseguiti sul clone. Non è stato dichiarato un test feed indipendente: il README non documenta un comando separato di feed test in questo flusso. L'esito non equivale a validazione del trading o autorizzazione Live.
 
 ### P3 — Affidabilità operativa
 
@@ -229,3 +231,17 @@ Ambiente: macOS 12.7.6 Intel x86_64, Conda `stmaa-intel`, Python 3.12.16, PyTorc
 **Chiusura della specifica attività documentale:** la ricostruzione autorizzata del report A02 è completata e merged. Questo chiude il task di ricostruzione, **non** il gap di provenienza relativo al report originale e non trasforma A02 in PASS. Il precedente P0 di recupero dell'originale resta un gap documentale non risolto; non è un retest tecnico pendente e non richiede una nuova campagna di test.
 
 **Continuità operativa:** resta valido il workstream P2 — First-run onboarding, già indicato nell'aggiornamento del 1 dicembre. Non riaprire A02 né A08 per effetto di questa ricostruzione. Nessuna modifica tecnica, alle dipendenze, al runtime, alla configurazione o allo stato broker è stata eseguita.
+
+
+---
+
+## Aggiornamento continuità — 1 dicembre 2026 (PR #425 — chiusura P2)
+
+**Merge verificato:** [PR #425](https://github.com/iFabbro/STMAA/pull/425), squash merge commit `c93f2cda95ae6bdd73a887c2d6a25d5d71c8da9a`. Head PR `69e3a93730cc4b159f72efdda47110c01d315362`. I workflow CI, Security Baseline, Security Static Analysis e Secrets scan sono tutti `completed/success`.
+
+La PR aggiorna esclusivamente `README.md`, documentando i comandi corretti per macOS Intel nell'ambiente Conda `stmaa-intel` per First-Run e Paper preflight. `git diff --check` era passato; nessun test applicativo aggiuntivo era pertinente alla modifica documentale.
+
+**P2 — First-run onboarding: CLOSED — PASS WITH RESIDUAL RISKS.** Le verifiche del wizard, Doctor 12/12 e Paper preflight 5/5 sono registrate nel checkpoint del 1 dicembre. Il wizard è stato eseguito in una directory temporanea separata perché il clone aveva già un `.env`; il bootstrap Paper esistente è stato preservato. Nessuna broker mutation, ordine, scrittura locale o operazione Live. Non si dichiara un feed test indipendente, non documentato come comando separato nel README.
+
+**Prossimo task approvato: P3 — Affidabilità operativa**, secondo gli scenari e i limiti già definiti in questa Roadmap. Non avviare workstream paralleli.
+

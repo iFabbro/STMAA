@@ -36,3 +36,18 @@ Completare una nuova installazione seguendo il percorso documentato nel README, 
 ## Stato al checkpoint
 
 Il checkpoint registra la baseline e il prossimo passo, non dichiara P2 completato. Il primo controllo operativo richiesto è confermare che il clone isolato esista e che il suo working tree sia pulito, senza eseguire modifiche o comandi broker.
+
+
+## Aggiornamento evidenze — 1 dicembre 2026 (P2 clean-clone)
+
+**Esiti verificati sul clone isolato** `~/Projects/STMAA-onboarding-check`, baseline `eb8bfcfac6dbbb0b00a339c037845b3ac3a3f75b`:
+
+- **Wizard first-run: PASS.** `uv run python first_run.py` ha creato il nuovo `.env` con input credenziali mascherato e permessi restrittivi; il wizard non ha contattato Alpaca.
+- **Doctor: PASS 12/12.** Eseguito nell'ambiente Conda `stmaa-intel`; zero warning e zero failure. La procedura di attivazione Conda è documentata nel README per macOS Intel.
+- **Account Paper e riconciliazione: PASS 5/5.** Dopo il primo preflight 4/5 (unico blocco: file locale `logs/execution/broker_state.json` assente), è stata eseguita l'inizializzazione controllata tramite `BrokerExecutor.get_account_status()`: account `active`, identità verificata e stato locale creato. Il successivo `paper_preflight.py` ha superato tutti i cinque controlli: autenticazione/identità, disponibilità account, snapshot posizioni, ordini aperti/cap di 1.000 USD e riconciliazione locale.
+- Snapshot broker osservato: equity/cash 100.000 USD; zero posizioni, zero ordini aperti, gross exposure 0 USD; cap conforme.
+- La chiamata di inizializzazione ha eseguito una lettura account Paper e una scrittura locale dello stato. Il preflight finale ha riportato `broker_mutations=0` e `local_writes=0`. Nessun ordine o ciclo di trading avviato.
+
+**P2 resta PARTIAL, non chiuso.** Le verifiche wizard, doctor e account/preflight sono PASS. Non è ancora stata eseguita una richiesta effettiva di market data tramite `AlpacaFeed`; la sola inizializzazione del client non dimostra la raggiungibilità o validità del feed. Il prossimo passo circoscritto è identificare ed eseguire un controllo market-data read-only, limitato e documentato, senza ordini né modifiche a configurazioni protette. Solo dopo si rivaluta il criterio P2 end-to-end.
+
+**Vincoli mantenuti:** nessun Live Trading, ordine o altra broker mutation; nessun PPO training/tuning; nessuna modifica al checkout principale, a modelli, runtime, cap o holdout. PR #419 resta aperta e non viene integrata senza autorizzazione esplicita.

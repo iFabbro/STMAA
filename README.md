@@ -299,8 +299,15 @@ Se `.env` esiste già, il wizard non deve sovrascriverlo.
 
 Eseguire la diagnostica locale:
 
+- **Linux e macOS Apple Silicon:** `uv run python doctor.py`
+- **macOS Intel:** attivare prima l'ambiente `stmaa-intel`, quindi eseguire `python doctor.py`.
+
 ```bash
+# Linux / macOS Apple Silicon
 uv run python doctor.py
+
+# macOS Intel, dopo conda activate stmaa-intel
+python doctor.py
 ```
 
 Doctor verifica la configurazione localmente. Non è un broker preflight e non dimostra che le credenziali siano valide presso Alpaca.

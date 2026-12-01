@@ -6,6 +6,8 @@ from __future__ import annotations
 
 import argparse
 import importlib.metadata
+import os
+import platform
 import shutil
 import sys
 from pathlib import Path
@@ -27,10 +29,16 @@ def collect_checks(
     package_versions: Mapping[str, str | None] | None = None,
     env: Mapping[str, str] | None = None,
     uv_available: bool | None = None,
+    platform_system: str | None = None,
+    platform_machine: str | None = None,
+    conda_prefix: str | None = None,
 ) -> list[dict[str, str]]:
     """Return deterministic local checks; injectable inputs keep tests offline."""
     root = Path(root or Path(__file__).resolve().parent)
     version = python_version or sys.version_info[:2]
+    system = platform_system or platform.system()
+    machine = platform_machine or platform.machine()
+    conda_prefix = os.environ.get('CONDA_PREFIX', '') if conda_prefix is None else conda_prefix
     if package_versions is None:
         package_versions = {}
         for distribution in REQUIRED_DISTRIBUTIONS:
@@ -48,6 +56,19 @@ def collect_checks(
 
     add("PASS" if version == (3, 12) else "FAIL", "Python",
         f"Python {version[0]}.{version[1]} detected; STMAA requires Python 3.12.")
+    intel_mac = system == "Darwin" and machine == "x86_64"
+    supported = system == "Linux" or (
+        system == "Darwin" and machine in {"arm64", "aarch64", "x86_64"}
+    )
+    add("PASS" if supported else "FAIL", "Platform",
+        f"{system} {machine}" if supported else f"unsupported platform: {system} {machine}")
+    if intel_mac:
+        conda_ok = (
+            bool(conda_prefix)
+            and Path(conda_prefix).name == "stmaa-intel"
+        )
+        add("PASS" if conda_ok else "FAIL", "Conda environment",
+            "stmaa-intel active" if conda_ok else "activate the stmaa-intel Conda environment")
     for filename in ("pyproject.toml", "uv.lock"):
         exists = (root / filename).is_file()
         add("PASS" if exists else "FAIL", filename, "present" if exists else "missing")
@@ -58,6 +79,11 @@ def collect_checks(
     add("FAIL" if missing else "PASS", "Runtime dependencies",
         "missing: " + ", ".join(missing) if missing
         else f"{len(REQUIRED_DISTRIBUTIONS)} required distributions installed")
+    expected_torch = "2.15.0" if intel_mac else "2.13.0"
+    actual_torch = package_versions.get("torch")
+    torch_ok = supported and actual_torch == expected_torch
+    add("PASS" if torch_ok else "FAIL", "PyTorch",
+        f"{actual_torch or 'not installed'} detected; expected {expected_torch}")
 
     effective_env = (
         load_effective_environment(root, environ=None) if env is None else dict(env)

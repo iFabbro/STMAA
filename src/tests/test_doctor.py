@@ -12,8 +12,10 @@ def _root(tmp_path, *, env_text=None, lock=True):
     return tmp_path
 
 
-def _versions():
-    return {name: "1.0.0" for name in REQUIRED_DISTRIBUTIONS}
+def _versions(torch_version="2.15.0"):
+    versions = {name: "1.0.0" for name in REQUIRED_DISTRIBUTIONS}
+    versions["torch"] = torch_version
+    return versions
 
 
 def _statuses(checks):
@@ -33,6 +35,8 @@ def test_doctor_accepts_locked_python312_paper_setup(tmp_path):
     checks = collect_checks(
         root, python_version=(3, 12), package_versions=_versions(),
         uv_available=True,
+        platform_system="Darwin", platform_machine="x86_64",
+        conda_prefix="/opt/conda/envs/stmaa-intel",
     )
     assert set(_statuses(checks).values()) == {"PASS"}
 
@@ -117,3 +121,35 @@ def test_doctor_rejects_explicitly_empty_trading_mode(tmp_path):
         uv_available=True,
     ))
     assert statuses["Trading mode"] == "FAIL"
+
+
+def test_doctor_accepts_macos_apple_silicon(tmp_path):
+    statuses = _statuses(collect_checks(
+        _root(tmp_path), python_version=(3, 12),
+        package_versions=_versions("2.13.0"), env={},
+        uv_available=True, platform_system="Darwin",
+        platform_machine="arm64",
+    ))
+    assert statuses["Platform"] == "PASS"
+    assert statuses["PyTorch"] == "PASS"
+
+
+def test_doctor_rejects_intel_without_stmaa_conda(tmp_path):
+    statuses = _statuses(collect_checks(
+        _root(tmp_path), python_version=(3, 12),
+        package_versions=_versions(), env={}, uv_available=True,
+        platform_system="Darwin", platform_machine="x86_64",
+        conda_prefix="/opt/conda/envs/base",
+    ))
+    assert statuses["Conda environment"] == "FAIL"
+
+
+def test_doctor_rejects_unsupported_platform(tmp_path):
+    statuses = _statuses(collect_checks(
+        _root(tmp_path), python_version=(3, 12),
+        package_versions=_versions("2.13.0"), env={},
+        uv_available=True, platform_system="Windows",
+        platform_machine="AMD64",
+    ))
+    assert statuses["Platform"] == "FAIL"
+    assert statuses["PyTorch"] == "FAIL"

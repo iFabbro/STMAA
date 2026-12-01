@@ -436,7 +436,7 @@ python3 scripts/ppo_artifact_distribution.py install \
 
 L'installer verifica manifest, dimensioni e SHA-256 degli asset, quindi pubblica il runtime manifest in modo atomico. Non deserializza il modello e non accede al broker. Non eseguire l'installazione mentre un processo STMAA è attivo; il lock è host-local, non distribuito.
 
-**Verifica 30 novembre 2026:** installazione eseguita con esito PASS in una directory `models` temporanea e isolata, usando il checkout locale. Il file installato e il riferimento nel runtime manifest hanno SHA-256 `fc4f70c21547484e4a45f5c486fa5389f7f6334c653837696ba2d859dddc0318`; `contract_version=7`. I file nella directory `~/Projects/STMAA/models` sono rimasti invariati. La prova da un clone realmente pulito e il caricamento/inferenza del modello non sono stati eseguiti.
+**Verifica 30 novembre–1 dicembre 2026:** installazione isolata e successiva prova da clone pulito macOS Intel completate con esito PASS. Il file installato e il riferimento nel runtime manifest hanno SHA-256 `fc4f70c21547484e4a45f5c486fa5389f7f6334c653837696ba2d859dddc0318`; `contract_version=7`. Dal clone `~/Projects/STMAA-onboarding-check`, `PPOAgent.load()` ha eseguito la deserializzazione reale tramite `stable_baselines3.PPO.load()` e la validazione applicativa, inclusa inferenza deterministica: `model_loaded=True`, `model_validated=True`, `inference_available=True`. Ambiente testato: macOS 12.7.6 Intel x86_64, Python 3.12.16, PyTorch 2.15.0, Stable-Baselines3 2.3.2. I file modello del checkout principale non sono stati modificati. La prova non dimostra performance o validazione operativa end-to-end. Dettagli: [checkpoint onboarding 1 dicembre 2026](docs/STMAA_CHECKPOINT_2026-12-01.md).
 
 ### Training
 
@@ -730,7 +730,7 @@ I principali limiti documentati del progetto sono:
 1. **Redditività non dimostrata:** il benchmark A04 non dimostra un vantaggio economico robusto del PPO.
 2. **Sensibilità al seed:** i risultati dei tre seed PPO differiscono in modo rilevante.
 3. **Costi di esecuzione simulati:** i costi medi del PPO sono elevati rispetto al benchmark equal-weight statico.
-4. **Distribuzione modello:** la Release `ppo-v1.0.0` è pubblicata e l'installazione isolata è stata verificata; la prova da clone pulito e il runbook completo di aggiornamento/rollback operativo restano da validare.
+4. **Distribuzione modello:** Release `ppo-v1.0.0`, installazione da clone pulito macOS Intel e caricamento/inferenza deterministica SB3 verificati PASS; runbook completo di aggiornamento/rollback operativo resta da validare.
 5. **Provenienza dati:** la persistenza dei manifest migliora la tracciabilità, ma non prova la veridicità indipendente della fonte upstream.
 6. **Lock single-host:** il lock di esecuzione non è distribuito.
 7. **Race guard-to-SDK:** rimane una finestra tra il controllo locale finale e l'invocazione dell'SDK.
@@ -813,8 +813,9 @@ STMAA è distribuito con licenza MIT. Consultare il file [`LICENSE`](LICENSE) pe
 Questo README è la documentazione tecnica primaria del repository.
 
 **Riferimento dello stato audit:** Roadmap & Status aggiornata al 30 novembre 2026.  
-**Checkpoint operativo:** [STMAA Checkpoint — 30 novembre 2026](docs/STMAA_CHECKPOINT_2026-11-30.md).  
-**Baseline `main` verificata dopo PR #414:** `9a4b072d1897c18ff33cd4c5e824de0de7b03afc`.
+**Checkpoint operativo precedente:** [STMAA Checkpoint — 30 novembre 2026](docs/STMAA_CHECKPOINT_2026-11-30.md).  
+**Checkpoint onboarding corrente:** [STMAA Checkpoint — 1 dicembre 2026](docs/STMAA_CHECKPOINT_2026-12-01.md).  
+**Baseline documentale aggiornata:** vedi [ROADMAP](ROADMAP.md) e [handoff 1 dicembre 2026](docs/STMAA_AI_HANDOFF_2026-12-01.md); i commit indicati nei checkpoint sono storici e datati.
 
 Le informazioni su commit, branch, PR, CI e stato del repository riportate nei documenti di audit sono evidenze storiche datate. Non devono essere interpretate come una verifica live del repository o di GitHub.
 

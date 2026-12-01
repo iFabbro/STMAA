@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import os
 from pathlib import Path
 from typing import Callable
@@ -90,6 +91,20 @@ def bootstrap_paper_state(
         )
     if not actual_state_file.is_file():
         raise RuntimeError("Verified account response was not persisted to the expected state file")
+    try:
+        with actual_state_file.open("r", encoding="utf-8") as stream:
+            persisted_state = json.load(stream)
+    except (OSError, json.JSONDecodeError) as exc:
+        raise RuntimeError("Persisted Paper state cannot be read as valid JSON") from exc
+    if (
+        not isinstance(persisted_state, dict)
+        or persisted_state.get("account_mode") != "paper"
+        or persisted_state.get("account_id") != account["account_id"]
+        or persisted_state.get("account_data_fresh") is not True
+    ):
+        raise RuntimeError(
+            "Persisted state does not match the freshly verified Paper account; bootstrap is blocked"
+        )
 
     return {
         "status": "PASS",

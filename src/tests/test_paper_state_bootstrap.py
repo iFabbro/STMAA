@@ -30,9 +30,11 @@ def test_bootstrap_persists_verified_paper_identity(configured_bootstrap, tmp_pa
         def __init__(self, **kwargs):
             self.kwargs = kwargs
             self.state_file = tmp_path / "logs" / "execution" / "broker_state.json"
+            self.state_file.parent.mkdir(parents=True)
+            self.state_file.write_text("{}", encoding="utf-8")
 
         def get_account_status(self):
-            self.state_file.parent.mkdir(parents=True)
+            self.state_file.parent.mkdir(parents=True, exist_ok=True)
             self.state_file.write_text(json.dumps({
                 "account_mode": "paper",
                 "account_id": "paper-account-id",

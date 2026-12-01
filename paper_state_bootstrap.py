@@ -70,12 +70,6 @@ def bootstrap_paper_state(
         raise RuntimeError(
             "Resolved broker-state path differs from the validated target; refusing bootstrap"
         )
-    if actual_state_file.exists():
-        raise FileExistsError(
-            f"Local broker state already exists at {actual_state_file}; "
-            "refusing to overwrite it. Run paper_preflight.py instead."
-        )
-
     account = executor.get_account_status()
     if (
         not isinstance(account, dict)

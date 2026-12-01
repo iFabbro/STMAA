@@ -179,3 +179,21 @@ La prossima attività documentale residua è recuperare il report A02 originale,
 - Non dichiarare CI, test, audit o verifiche superati se il relativo risultato non è stato osservato.
 - Preservare `.env`, runtime, modelli, cap, configurazione protetta e holdout.
 - Nessun Live Trading e nessuna mutazione broker senza autorizzazione esplicita per uno specifico test Alpaca Paper controllato.
+
+
+---
+
+## Aggiornamento continuità — 1 dicembre 2026 (PR #416)
+
+**Baseline:** `main` al merge commit `0d54eeabe8b6764892ffc0f4afd210bd2e26d9d0`.
+
+- PR [#414](https://github.com/iFabbro/STMAA/pull/414) e [#415](https://github.com/iFabbro/STMAA/pull/415) risultano merged: distribuzione PPO e relativo checkpoint documentale.
+- PR [#416](https://github.com/iFabbro/STMAA/pull/416) risulta merged con commit `0d54eeabe8b6764892ffc0f4afd210bd2e26d9d0`. La modifica aggiunge controlli platform-aware in `doctor.py`: Linux/macOS Apple Silicon e macOS Intel con ambiente `stmaa-intel`; README aggiornato con le invocazioni specifiche. La PR riporta 10 test mirati passati e `git diff --check` passato. I check CI sono stati dichiarati verdi dall'utente; non sono stati rieseguiti in questo aggiornamento.
+- PR aperte rilevate: #412 (documentazione A02-DEP-01), #403 (consolidamento A08) e #375 (evidenze PPO multi-seed). Nessuna riguarda l'onboarding; non interferire con esse.
+- Il residuo P0 documentale A02 (recupero report originale/advisory mapping) rimane aperto e non viene dichiarato risolto. Su istruzione esplicita dell'utente, il focus operativo corrente è il workstream **P2 — First-run onboarding**.
+
+### Prossimo task operativo
+
+Proseguire la verifica end-to-end dell'onboarding da un clone realmente pulito, usando esclusivamente la procedura README e il percorso di installazione previsto per la piattaforma. Criterio di uscita P2: installazione da zero completata seguendo il README, senza interventi tecnici manuali non documentati. Riutilizzare i test mirati già verdi di PR #416; non ripeterli senza modifiche pertinenti. La verifica da clone pulito della distribuzione PPO resta prerequisito/residuo P1 e va integrata in questo percorso, senza modificare il modello o il runtime esistente.
+
+**Esclusioni:** nessuna broker mutation o Live Trading; nessuna modifica a `.env`, configurazione protetta, caps, modelli, runtime, holdout o account Paper; nessun PPO tuning/retraining; nessun nuovo audit; nessun edit diretto su `main`.

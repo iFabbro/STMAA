@@ -51,3 +51,10 @@ Il checkpoint registra la baseline e il prossimo passo, non dichiara P2 completa
 **P2 resta PARTIAL, non chiuso.** Le verifiche wizard, doctor e account/preflight sono PASS. Non è ancora stata eseguita una richiesta effettiva di market data tramite `AlpacaFeed`; la sola inizializzazione del client non dimostra la raggiungibilità o validità del feed. Il prossimo passo circoscritto è identificare ed eseguire un controllo market-data read-only, limitato e documentato, senza ordini né modifiche a configurazioni protette. Solo dopo si rivaluta il criterio P2 end-to-end.
 
 **Vincoli mantenuti:** nessun Live Trading, ordine o altra broker mutation; nessun PPO training/tuning; nessuna modifica al checkout principale, a modelli, runtime, cap o holdout. PR #419 resta aperta e non viene integrata senza autorizzazione esplicita.
+
+
+### Integrazione evidenze — market-data feed (1 dicembre 2026)
+
+**AlpacaFeed: PASS.** Sul clone pulito, con `.env` locale e senza variabili shell `ALPACA_*`, `STMAA_*` o `TRADING_*` esportate, è stata eseguita una richiesta storica read-only per `AAPL` tramite `AlpacaFeed.get_bars(["AAPL"], days=1)`. Risultato: una barra restituita (ultima sessione 2026-11-30), valori numerici finiti, `market_data_contract` presente e `market_data_fingerprint` presente. Nessun ordine o ciclo operativo avviato.
+
+**Valutazione P2 aggiornata: PARTIAL.** I controlli funzionali del wizard, Doctor 12/12, Paper preflight 5/5 e market-data feed sono PASS. Resta non soddisfatto il criterio di uscita “senza interventi tecnici manuali non documentati”: per creare il primo `broker_state.json` è stato necessario invocare direttamente `BrokerExecutor.get_account_status()` con uno snippet Python ad hoc, non descritto come passaggio first-run nel README. Non trasformare questo gap in autorizzazione a eseguire `trade.py`, avviare il loop o inviare ordini. Prossimo passo: definire e documentare un bootstrap locale esplicito, fail-closed e senza ordini, oppure dimostrare un percorso già esistente che soddisfi lo stesso requisito. Nessuna modifica runtime è autorizzata da questa evidenza.

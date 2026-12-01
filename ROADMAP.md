@@ -212,3 +212,26 @@ Ambiente: macOS 12.7.6 Intel x86_64, Conda `stmaa-intel`, Python 3.12.16, PyTorc
 **Stato P2 — First-run onboarding: PARTIAL, non chiuso.** Il prerequisito di distribuzione/caricamento PPO è soddisfatto. Resta da completare e registrare il flusso utente end-to-end previsto dal README, inclusi wizard first-run, diagnostica locale e verifiche previste di configurazione/feed/account. Il criterio di uscita resta: installazione da zero completata seguendo il README, senza interventi tecnici manuali non documentati.
 
 **Prossimo passo operativo:** continuare sul clone isolato dal successivo step README non ancora verificato; riutilizzare la prova P1 appena completata e i test mirati PR #416 senza ripeterli. Nessun broker mutation/Live Trading, nessuna modifica a `.env`, configurazioni protette, caps, runtime, modelli o holdout. Dettagli e output nel [checkpoint onboarding 1 dicembre 2026](docs/STMAA_CHECKPOINT_2026-12-01.md).
+
+
+---
+
+## Aggiornamento continuità — 1 dicembre 2026 (P2 clean-clone onboarding)
+
+**Clone isolato:** `~/Projects/STMAA-onboarding-check`, baseline `eb8bfcfac6dbbb0b00a339c037845b3ac3a3f75b`. Il checkout principale non è stato usato per le prove.
+
+- **Wizard first-run: PASS.** `first_run.py` ha creato il nuovo `.env` con credenziali mascherate e permessi restrittivi; nessuna autenticazione broker durante il wizard.
+- **Doctor: PASS 12/12** nell'ambiente Conda `stmaa-intel`; zero warning/failure.
+- **Paper preflight: PASS 5/5.** Inizialmente il controllo era 4/5 perché mancava `logs/execution/broker_state.json`. L'inizializzazione controllata con `BrokerExecutor.get_account_status()` ha verificato l'identità dell'account Paper attivo e creato lo stato locale. Il preflight successivo ha confermato account ID coerente, nessuna submission irrisolta, nessuna posizione/ordine aperto, gross exposure 0 USD e cap 1.000 USD conforme. Il preflight finale riporta 0 broker mutations e 0 local writes; l'inizializzazione precedente ha effettuato una sola lettura account e una scrittura locale di stato.
+- Nessun ordine, ciclo di trading o Live Trading è stato avviato.
+
+**P2 — First-run onboarding: PARTIAL.** Wizard, doctor e account/preflight sono verificati. Il feed dati non è ancora stato interrogato: l'inizializzazione dell'oggetto `AlpacaFeed` non prova la connettività né la validità dei dati. Prossimo passo: controllo market-data read-only minimo e circoscritto, senza broker mutations; poi rivalutare il criterio di uscita P2. Non ripetere P1, doctor o preflight già PASS senza una modifica pertinente.
+
+PR #419 contiene il checkpoint operativo aggiornato. Rimane aperta/non integrata; il merge richiede autorizzazione esplicita.
+
+
+### Evidenza aggiuntiva P2 — market-data feed (1 dicembre 2026)
+
+Sul clone isolato `~/Projects/STMAA-onboarding-check`, `AlpacaFeed.get_bars(["AAPL"], days=1)` ha restituito una barra storica valida per la sessione 2026-11-30: valori finiti, market-data contract e fingerprint presenti. **Feed: PASS**, richiesta dati read-only; nessun ordine o ciclo di trading.
+
+**Stato P2 resta PARTIAL.** Wizard, Doctor 12/12, Paper preflight 5/5 e feed sono PASS. Il criterio di installazione senza interventi tecnici manuali non è ancora soddisfatto: la creazione iniziale di `logs/execution/broker_state.json` ha richiesto uno snippet Python ad hoc con `BrokerExecutor.get_account_status()`, non documentato nel README come passaggio first-run. Prossimo passo circoscritto: identificare/documentare un bootstrap locale esplicito, fail-closed e senza ordini, oppure attestare un percorso già documentato equivalente. Non avviare `trade.py` o il loop operativo per aggirare il gap; nessuna modifica runtime implicita.

@@ -1,8 +1,8 @@
 # STMAA — Stato del progetto e lavoro residuo
 
-**Ultimo allineamento:** 30 novembre 2026 — PR #414 e Release PPO `ppo-v1.0.0`  
+**Ultimo allineamento:** 1 dicembre 2026 — PR #422, ricostruzione documentale A02  
 **Repository:** `iFabbro/STMAA`  
-**Baseline main verificata dopo PR #414:** `9a4b072d1897c18ff33cd4c5e824de0de7b03afc`  
+**Baseline main aggiornata con PR #422:** merge commit `6e7038f1f3fe5a43c5e2c516f177272a65233220`  
 **Documentazione primaria di uso e configurazione:** [README.md](README.md)  
 **Registro di evidenza audit:** [A08 Evidence Dossier Register](docs/audit/A08_EVIDENCE_DOSSIER_REGISTER.md)
 
@@ -212,3 +212,20 @@ Ambiente: macOS 12.7.6 Intel x86_64, Conda `stmaa-intel`, Python 3.12.16, PyTorc
 **Stato P2 — First-run onboarding: PARTIAL, non chiuso.** Il prerequisito di distribuzione/caricamento PPO è soddisfatto. Resta da completare e registrare il flusso utente end-to-end previsto dal README, inclusi wizard first-run, diagnostica locale e verifiche previste di configurazione/feed/account. Il criterio di uscita resta: installazione da zero completata seguendo il README, senza interventi tecnici manuali non documentati.
 
 **Prossimo passo operativo:** continuare sul clone isolato dal successivo step README non ancora verificato; riutilizzare la prova P1 appena completata e i test mirati PR #416 senza ripeterli. Nessun broker mutation/Live Trading, nessuna modifica a `.env`, configurazioni protette, caps, runtime, modelli o holdout. Dettagli e output nel [checkpoint onboarding 1 dicembre 2026](docs/STMAA_CHECKPOINT_2026-12-01.md).
+
+
+---
+
+## Aggiornamento continuità — 1 dicembre 2026 (PR #422 — ricostruzione documentale A02)
+
+**Merge verificato:** [PR #422](https://github.com/iFabbro/STMAA/pull/422), merge commit `6e7038f1f3fe5a43c5e2c516f177272a65233220`.
+
+- Aggiunto `docs/audit/A02_SECURITY_SUPPLY_CHAIN_RECONSTRUCTED.md`, esplicitamente identificato come **ricostruzione** basata su Roadmap, registro A08 e record del retest Intel A02.
+- La ricostruzione registra `A02-DEP-01` come tecnicamente chiuso secondo le evidenze già disponibili di PR #411, run `46488992898`, job Intel `142096135097`; non sono stati ripetuti test o scansioni.
+- **L'esito complessivo A02 non cambia:** `CLOSED — PARTIAL (6.5/10)`.
+- Il report A02 originale non è stato recuperato e l'esatto mapping agli advisory resta sconosciuto. Il nuovo documento non è l'originale e non attribuisce al vecchio audit advisory non verificati.
+- L'alert storico Gitleaks resta separato e non classificato: il rilevamento è documentato, ma una divulgazione effettiva di segreti non è dimostrata.
+
+**Chiusura della specifica attività documentale:** la ricostruzione autorizzata del report A02 è completata e merged. Questo chiude il task di ricostruzione, **non** il gap di provenienza relativo al report originale e non trasforma A02 in PASS. Il precedente P0 di recupero dell'originale resta un gap documentale non risolto; non è un retest tecnico pendente e non richiede una nuova campagna di test.
+
+**Continuità operativa:** resta valido il workstream P2 — First-run onboarding, già indicato nell'aggiornamento del 1 dicembre. Non riaprire A02 né A08 per effetto di questa ricostruzione. Nessuna modifica tecnica, alle dipendenze, al runtime, alla configurazione o allo stato broker è stata eseguita.

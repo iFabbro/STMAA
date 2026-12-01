@@ -228,3 +228,10 @@ Ambiente: macOS 12.7.6 Intel x86_64, Conda `stmaa-intel`, Python 3.12.16, PyTorc
 **P2 — First-run onboarding: PARTIAL.** Wizard, doctor e account/preflight sono verificati. Il feed dati non è ancora stato interrogato: l'inizializzazione dell'oggetto `AlpacaFeed` non prova la connettività né la validità dei dati. Prossimo passo: controllo market-data read-only minimo e circoscritto, senza broker mutations; poi rivalutare il criterio di uscita P2. Non ripetere P1, doctor o preflight già PASS senza una modifica pertinente.
 
 PR #419 contiene il checkpoint operativo aggiornato. Rimane aperta/non integrata; il merge richiede autorizzazione esplicita.
+
+
+### Evidenza aggiuntiva P2 — market-data feed (1 dicembre 2026)
+
+Sul clone isolato `~/Projects/STMAA-onboarding-check`, `AlpacaFeed.get_bars(["AAPL"], days=1)` ha restituito una barra storica valida per la sessione 2026-11-30: valori finiti, market-data contract e fingerprint presenti. **Feed: PASS**, richiesta dati read-only; nessun ordine o ciclo di trading.
+
+**Stato P2 resta PARTIAL.** Wizard, Doctor 12/12, Paper preflight 5/5 e feed sono PASS. Il criterio di installazione senza interventi tecnici manuali non è ancora soddisfatto: la creazione iniziale di `logs/execution/broker_state.json` ha richiesto uno snippet Python ad hoc con `BrokerExecutor.get_account_status()`, non documentato nel README come passaggio first-run. Prossimo passo circoscritto: identificare/documentare un bootstrap locale esplicito, fail-closed e senza ordini, oppure attestare un percorso già documentato equivalente. Non avviare `trade.py` o il loop operativo per aggirare il gap; nessuna modifica runtime implicita.

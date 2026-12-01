@@ -77,7 +77,7 @@ The retained `coverage.xml` files were downloaded and their root counters inspec
 
 | Traceability element | Evidence / status |
 |---|---|
-| Original report | **Gap:** exact A02 report path/content not recovered from the current GitHub `docs/audit/` directory, repository search or supplied project files. |
+| Original report | **Gap:** the original A02 audit report remains unrecovered. The reconstructed document [`A02_SECURITY_SUPPLY_CHAIN_RECONSTRUCTED.md`](A02_SECURITY_SUPPLY_CHAIN_RECONSTRUCTED.md), added by PR #422, is available but is explicitly not the original report and does not establish the exact advisory mapping. |
 | Finding | `A02-DEP-01` — original observed dependency: Torch 2.2.2 on macOS Intel. **Technical closure criteria met** by the Intel-specific pip-audit inventory/retest in PR #411 CI (details below). Exact advisory IDs and complete original rationale remain unavailable. |
 | Remediation-related PR | [#354](https://github.com/iFabbro/STMAA/pull/354), merged 13 Nov 2026 at `d9d7872ff05bcdb19fc10fb34379a55d0353459e`. Keeps torch 2.2.2 only on Intel macOS x86_64, uses torch 2.13.0 elsewhere, constrains Soup Sieve to 4.x (reported runtime 4.1), refreshes platform-specific `uv.lock`, and documents the Intel residual security exposure. This is compatibility mitigation/platform separation, not remediation of the Intel PyTorch advisory exposure. |
 | PR #354 validation | PR reports on macOS Intel: `uv lock --check`, `uv sync --locked --group dev`, `uv pip check` passed; `uv run --locked pytest src/tests tests -q`: 1,487 passed. Reported in PR metadata; not rerun in this pass. |

@@ -378,6 +378,19 @@ def _validate_manifest(backup: Path) -> tuple[dict, dict[str, Path]]:
     if not isinstance(quiescence, dict) or quiescence.get("status") != "operator_attested" \
             or quiescence.get("attested") is not True:
         raise BackupRestoreError("backup lacks operator quiescence attestation")
+    try:
+        created = datetime.fromisoformat(manifest["created_at_utc"].replace("Z", "+00:00"))
+        attested = datetime.fromisoformat(quiescence["attested_at_utc"].replace("Z", "+00:00"))
+    except (KeyError, TypeError, ValueError) as exc:
+        raise BackupRestoreError("manifest timestamps are invalid") from exc
+    if created.tzinfo is None or created.utcoffset() is None or attested.tzinfo is None or attested.utcoffset() is None:
+        raise BackupRestoreError("manifest timestamps must be timezone-aware")
+    if not isinstance(manifest.get("source_commit"), str):
+        raise BackupRestoreError("manifest source_commit must be a string")
+    if not backup.is_dir() or backup.is_symlink() or {p.name for p in backup.iterdir()} != {"manifest.json", "payload"}:
+        raise BackupRestoreError("backup root contains missing or unlisted entries")
+    if not (backup / "payload").is_dir() or (backup / "payload").is_symlink():
+        raise BackupRestoreError("backup payload directory is missing or unsafe")
     entries = manifest.get("entries")
     if not isinstance(entries, list):
         raise BackupRestoreError("manifest entries must be a list")
@@ -391,6 +404,20 @@ def _validate_manifest(backup: Path) -> tuple[dict, dict[str, Path]]:
         safe = _safe_manifest_path(relpath)
         if relpath in paths:
             raise BackupRestoreError("manifest contains duplicate payload paths")
+        allowed_roles = {"broker_state", "sqlite_audit_db", "monitoring_snapshot",
+                         "ppo_runtime_manifest", "ppo_active_generation"}
+        if role not in allowed_roles:
+            raise BackupRestoreError(f"unknown backup role: {role}")
+        expected_paths = {
+            "broker_state": "payload/logs/execution/broker_state.json",
+            "sqlite_audit_db": "payload/logs/stmaa.db",
+            "monitoring_snapshot": "payload/logs/hub_state.json",
+            "ppo_runtime_manifest": "payload/models/ppo_runtime.metadata.json",
+        }
+        if role in expected_paths and relpath != expected_paths[role]:
+            raise BackupRestoreError(f"unexpected payload path for role: {role}")
+        if role == "ppo_active_generation" and (len(safe.parts) != 3 or safe.parts[1] != "models"):
+            raise BackupRestoreError("PPO generation payload path is unsafe")
         roles.add(role)
         paths.add(relpath)
         if type(entry.get("required")) is not bool:
@@ -398,6 +425,8 @@ def _validate_manifest(backup: Path) -> tuple[dict, dict[str, Path]]:
         present = entry.get("present")
         if type(present) is not bool:
             raise BackupRestoreError("manifest present flag must be boolean")
+        if present and role in {"broker_state", "sqlite_audit_db", "ppo_runtime_manifest", "ppo_active_generation"} and entry.get("required") is not True:
+            raise BackupRestoreError(f"present required role is not marked required: {role}")
         if not present:
             if entry.get("required") is True:
                 raise BackupRestoreError(f"required backup role is absent: {role}")

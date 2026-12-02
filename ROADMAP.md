@@ -1,9 +1,9 @@
 # STMAA — Roadmap operativa
 
-**Versione:** 3.0 — rebaseline repository del 2 dicembre 2026  
+**Versione:** 3.1 — aggiornamento P3.1 closeout del 2 dicembre 2026  
 **Repository:** `iFabbro/STMAA`  
-**Baseline verificata:** `main` — `8c9b8c82fa9d8e80a7be0886271ef29e48c511dc`  
-**Ultima PR merged:** [#426 — close P2 onboarding](https://github.com/iFabbro/STMAA/pull/426)  
+**Baseline documentale:** merge PR #431 — `b831c7be904a9493e9bc00e162f876bfb8746913`  
+**Ultima PR merged:** [#431 — P3.1 isolated backup and restore](https://github.com/iFabbro/STMAA/pull/431)  
 **Documentazione tecnica primaria:** [README.md](README.md)  
 **Handoff corrente:** [docs/STMAA_AI_HANDOFF_2026-12-02.md](docs/STMAA_AI_HANDOFF_2026-12-02.md)
 
@@ -18,10 +18,10 @@ La baseline è stata ricostruita dal repository GitHub, non dedotta dalla data s
 | Dato | Evidenza |
 |---|---|
 | Branch di riferimento | `main` |
-| Commit corrente | `8c9b8c82fa9d8e80a7be0886271ef29e48c511dc` |
-| Ultimo merge | PR #426, 1 dicembre 2026 |
-| Head PR #426 | `7f03c499b0658049366ea5093ee34013c13a53d6` |
-| CI/security PR #426 | 9 check completati con `success` sul PR head: tre piattaforme test, Ruff, Gitleaks, dependency audit, Bandit e Semgrep |
+| Commit di riferimento dopo P3.1 | `b831c7be904a9493e9bc00e162f876bfb8746913` |
+| Ultimo merge | PR #431, 2 dicembre 2026 |
+| Head PR #431 | `b6894cb4df80140bd87e8ba97082a424d0990d5d` |
+| CI/security PR #431 | 4 workflow completati con `success` sul PR head: CI, Secrets scan, Security Baseline e Security Static Analysis |
 | File tracciati | 276 |
 | File Python | 215: 76 applicativi e 139 file di test |
 
@@ -33,7 +33,7 @@ La PR #426 è documentale: registra la chiusura di P2 sulla base delle prove rac
 |---|---|---|
 | P1 — Distribuzione e caricamento PPO | **CLOSED — PASS** | Checkpoint 1 dicembre: installazione da clone pulito, SHA-256 verificato, vero `PPOAgent.load()` / `stable_baselines3.PPO.load()`, validazione e inferenza deterministica. |
 | P2 — First-run onboarding | **CLOSED — PASS WITH RESIDUAL RISKS** | PR #426; wizard, Doctor 12/12 e Paper preflight 5/5. Residui espliciti nel checkpoint: wizard isolato in root temporanea perché il clone conteneva già `.env`; nessun feed test indipendente dichiarato. |
-| P3 — Affidabilità operativa | **ACTIVE — NEXT TASK** | È il task approvato dalla PR #426. Il primo gap da chiudere è backup/restore generale in ambiente isolato. |
+| P3 — Affidabilità operativa | **ACTIVE — NEXT TASK: P3.2** | P3.1 chiuso tramite PR #431; il prossimo task è la procedura applicativa di update/rollback. |
 | P4 — Validazione Paper controllata | NOT STARTED | Solo dopo P3; mock/offline e preflight prima di qualsiasi test Paper autorizzato. |
 | P5 — Ricerca quantitativa PPO | DEFERRED / FROZEN | Nessun training, tuning o retraining. Serve una decisione quantitativa motivata sulla base del protocollo e delle evidenze A04. |
 
@@ -78,7 +78,7 @@ P3 mantiene esattamente gli scenari già approvati nella roadmap precedente. La 
 
 | Scenario P3 | Valutazione | Evidenza / gap residuo |
 |---|---|---|
-| Backup e ripristino | **GAP — PRIORITÀ 1** | Non è presente un meccanismo generale che produca un backup coerente e dimostri il ripristino dello stato applicativo. SQLite, broker state JSON, monitoring snapshot e artefatti PPO hanno persistenza/snapshot separati, non una procedura unica di recovery. |
+| Backup e ripristino | **P3.1 CLOSED — ISOLATED SCOPE** | Modulo e contratto dedicati, con test su fixture/directory temporanee; PR #431 merged. Non dimostra backup/restore sui dati runtime reali né una snapshot globale atomica. |
 | Aggiornamento e rollback | **PARTIAL** | Il ciclo di aggiornamento/rollback degli artefatti PPO è implementato e testato. Manca una procedura operativa completa e riproducibile per aggiornamento e rollback del checkout applicativo con dipendenze bloccate. Non serve introdurre un auto-updater. |
 | Modello mancante/corrotto | **COVERED IN TEST** | I test PPO verificano manifest, digest, path, symlink, deserializzazione del buffer verificato, salvataggio interrotto e caricamento. Riutilizzare queste prove. |
 | Dati mancanti/obsoleti | **COVERED IN TEST** | Feed e contratti dati applicano controlli su simboli mancanti, sessioni stale, quote non valide e timeout; riutilizzare i test pertinenti. |
@@ -86,36 +86,24 @@ P3 mantiene esattamente gli scenari già approvati nella roadmap precedente. La 
 | Database/processi bloccati | **PARTIAL** | Lock execution host-local e recovery delle run orfane sono implementati e testati. Va verificato in ambiente temporaneo il comportamento di contesa/errore SQLite e documentata la procedura operatore; nessun test deve coinvolgere il DB runtime. |
 | Gestione incidenti | **GAP** | Non è presente un runbook operativo unico con arresto, conservazione delle prove, verifica dello stato, riconciliazione, escalation e condizioni per la ripresa. |
 
-### P3.1 — Backup e restore isolati — PROSSIMA ATTIVITÀ
+### P3.1 — Backup e restore isolati — CLOSED
 
-Obiettivo: poter creare una copia verificabile dello stato necessario alla ripresa e dimostrare un ripristino in una directory temporanea, senza toccare account Paper o runtime reale.
+P3.1 è stato implementato e chiuso tramite [PR #431](https://github.com/iFabbro/STMAA/pull/431), merged il 2 dicembre 2026 con merge commit `b831c7be904a9493e9bc00e162f876bfb8746913`.
 
-Perimetro da definire e documentare prima dell'implementazione:
+Deliverable:
+- `src/utils/backup_restore.py`: modulo isolato di backup/restore.
+- `src/tests/test_backup_restore.py`: 13 test mirati, eseguiti su fixture e directory temporanee; risultato locale osservato: **13 passed**.
+- `docs/P3_1_BACKUP_RESTORE_CONTRACT.md`: contratto operativo e limiti.
 
-- Stato execution persistito, inclusi intent unresolved, liquidazioni pending/unresolved, ordini confermati e batch OPG.
-- Database SQLite, usando una copia coerente compatibile con transazioni/WAL e non una copia file improvvisata mentre è in uso.
-- Snapshot di monitoring necessari al recupero operativo.
-- Manifest PPO attivo e relativa generazione content-addressed, oppure procedura esplicita per reinstallare l'artefatto verificato dalla Release.
-- Manifest di backup con versione schema/app, timestamp, file inclusi, dimensioni e SHA-256.
+Verifiche PR: 4 workflow completati con `success` sul PR head `b6894cb4df80140bd87e8ba97082a424d0990d5d` (CI, Secrets scan, Security Baseline, Security Static Analysis). Merge squash verificato.
 
-Esclusioni obbligatorie:
+Limiti espliciti:
+- La verifica riguarda esclusivamente fixture e directory temporanee; non è stato eseguito un backup/restore dei dati reali.
+- La quiescenza è basata su attestazione operatore e controllo best-effort dei processi noti; non equivale a una garanzia globale o a una snapshot atomica cross-file.
+- Il restore non autorizza il riavvio del trading loop né azioni broker; prima di un eventuale riavvio servono preflight/reconciliation read-only separati.
+- Nessun broker access, ordine, mutazione Paper o Live Trading è stato eseguito.
 
-- `.env`, API key, secret, token e credenziali.
-- File lock, file temporanei, cache e file parziali.
-- Qualsiasi operazione che scriva su runtime, modelli o configurazioni protette del checkout reale.
-- Qualsiasi broker call, ordine, cancellazione, sostituzione o liquidazione.
-
-Criteri di accettazione P3.1:
-
-1. Backup creato esclusivamente da fixture e directory temporanee.
-2. Manifest verificabile: percorso relativo, dimensione e SHA-256 di ogni elemento incluso.
-3. Restore verso una destinazione isolata e vuota; nessuna sovrascrittura implicita di file esistenti.
-4. Verifica post-restore di hash, schema JSON, integrità SQLite e riferimenti tra manifest e artefatti PPO.
-5. Gli intent unresolved/pending presenti nella fixture devono essere preservati; non possono essere trasformati in stato vuoto o considerati risolti.
-6. Backup corrotto, incompleto, con path non valido o hash errato deve fallire senza lasciare un restore parziale utilizzabile.
-7. Test mirati su `tmp_path`; nessun accesso al broker e nessuna modifica al runtime reale.
-
-**Uscita P3.1:** round-trip backup → restore dimostrato e ripetibile in ambiente isolato, con prove di integrità e preservazione dello stato safety-critical.
+**Uscita P3.1:** soddisfatta nel perimetro isolato e documentato dal contratto; non estendere il risultato a runtime reale o a garanzia di snapshot globale.
 
 ### P3.2 — Aggiornamento e rollback
 
@@ -234,4 +222,4 @@ Queste PR non autorizzano workstream paralleli. La loro chiusura o eventuale agg
 - La protezione GitHub di `main` risulta disabilitata e non risultano ruleset: il processo PR-only resta quindi una regola operativa da rispettare, non un vincolo attualmente imposto dalle branch rules.
 - Il merge richiede i controlli CI applicabili e l'autorizzazione prevista; non dichiarare un test, CI, merge o retest senza evidenza osservata.
 
-**Prossima azione unica:** completare P3.1 — definizione e implementazione minima del backup/restore in ambiente isolato, partendo dalla matrice dei file runtime da preservare e senza eseguire operazioni sullo stato Paper reale.
+**Prossima azione unica:** avviare P3.2 — formalizzare e dimostrare la procedura di aggiornamento/rollback del checkout applicativo esclusivamente in un clone temporaneo, riutilizzando le evidenze PPO esistenti.

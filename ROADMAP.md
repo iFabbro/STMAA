@@ -1,249 +1,237 @@
-# STMAA — Stato del progetto e lavoro residuo
+# STMAA — Roadmap operativa
 
-**Ultimo allineamento:** 1 dicembre 2026 — PR #425, correzione README onboarding Intel  
+**Versione:** 3.0 — rebaseline repository del 2 dicembre 2026  
 **Repository:** `iFabbro/STMAA`  
-**Baseline main aggiornata con PR #425:** merge commit `c93f2cda95ae6bdd73a887c2d6a25d5d71c8da9a`  
-**Documentazione primaria di uso e configurazione:** [README.md](README.md)  
-**Registro di evidenza audit:** [A08 Evidence Dossier Register](docs/audit/A08_EVIDENCE_DOSSIER_REGISTER.md)
+**Baseline verificata:** `main` — `8c9b8c82fa9d8e80a7be0886271ef29e48c511dc`  
+**Ultima PR merged:** [#426 — close P2 onboarding](https://github.com/iFabbro/STMAA/pull/426)  
+**Documentazione tecnica primaria:** [README.md](README.md)  
+**Handoff corrente:** [docs/STMAA_AI_HANDOFF_2026-12-02.md](docs/STMAA_AI_HANDOFF_2026-12-02.md)
 
-## Roadmap 2.2 — aggiornamento dopo PR #414 e Release PPO `ppo-v1.0.0`
+Questa versione sostituisce la precedente roadmap operativa e i suoi aggiornamenti cumulativi. La cronologia precedente resta recuperabile tramite Git; non viene cancellata la storia delle decisioni o delle evidenze.
 
-**Stato aggiornato:** 30 novembre 2026  
-**Baseline main:** `9a4b072d1897c18ff33cd4c5e824de0de7b03afc`
+---
 
-### Stato effettivo dopo le ultime PR
+## 1. Baseline e stato effettivo
 
-| Elemento | Stato |
+La baseline è stata ricostruita dal repository GitHub, non dedotta dalla data scritta nei vecchi documenti.
+
+| Dato | Evidenza |
 |---|---|
-| A08 | CLOSED — DOCUMENTARY CONSOLIDATION WITH DECLARED GAPS (PR #404). Nessun PASS generale o certificazione. |
-| SR-F02 | Corretto tecnicamente con PR #405; test mock per `OSError`; CI riportata 9/9 success. |
-| A02-DEP-01 | **TECHNICAL CLOSURE CRITERIA MET**. PR #411 aggiunge inventory esplicito e assert `pip-audit` su macOS Intel. Job `142096135097` della run `46488992898`: `torch==2.15.0` presente nell'inventory, `No known vulnerabilities found`, assert PASS, job success. Resta il gap documentale: report A02 originale/advisory mapping non recuperato. |
-| PR #403 | OPEN, NOT MERGED. Il consolidamento A04–A07 non è incorporato in main; non integrare alla cieca né sovrascrivere evidenze già valide. |
-| PR #408 | MERGED. Aggiorna README, ROADMAP e checkpoint documentale; nessuna modifica tecnica o chiusura di finding. |
-| PR #411 | MERGED; CI Intel log verificato, nessun rerun necessario. |
-| PR #414 | MERGED; distribuzione PPO content-addressed, manifest e installer atomico; CI/security checks PASS. |
-| Release `ppo-v1.0.0` | PUBBLICATA; tre asset verificati per nome, dimensione e SHA-256. |
+| Branch di riferimento | `main` |
+| Commit corrente | `8c9b8c82fa9d8e80a7be0886271ef29e48c511dc` |
+| Ultimo merge | PR #426, 1 dicembre 2026 |
+| Head PR #426 | `7f03c499b0658049366ea5093ee34013c13a53d6` |
+| CI/security PR #426 | 9 check completati con `success` sul PR head: tre piattaforme test, Ruff, Gitleaks, dependency audit, Bandit e Semgrep |
+| File tracciati | 276 |
+| File Python | 215: 76 applicativi e 139 file di test |
 
-PR #405, #406 e #407 riportano 9/9 check CI success. PR #408 è documentale. Per PR #411 il log Intel è stato ispezionato: il retest specifico richiesto per `A02-DEP-01` è ora documentato. Non generalizzare questo esito a tutto A02.
+La PR #426 è documentale: registra la chiusura di P2 sulla base delle prove raccolte e imposta P3 come attività successiva. Non ha modificato codice applicativo, configurazione, runtime, modelli o stato broker.
 
-### P0 — Provenienza documentale residua A02 (nessun retest tecnico pendente)
+### Stato delle fasi di prodotto
 
-Il retest tecnico mirato è stato completato e soddisfa i criteri tecnici di chiusura di `A02-DEP-01` (PR #411, run `46488992898`, job Intel `142096135097`; dettagli nel registro A08). Non ripetere test o scansioni già validi.
+| Fase | Stato corrente | Evidenza / limite |
+|---|---|---|
+| P1 — Distribuzione e caricamento PPO | **CLOSED — PASS** | Checkpoint 1 dicembre: installazione da clone pulito, SHA-256 verificato, vero `PPOAgent.load()` / `stable_baselines3.PPO.load()`, validazione e inferenza deterministica. |
+| P2 — First-run onboarding | **CLOSED — PASS WITH RESIDUAL RISKS** | PR #426; wizard, Doctor 12/12 e Paper preflight 5/5. Residui espliciti nel checkpoint: wizard isolato in root temporanea perché il clone conteneva già `.env`; nessun feed test indipendente dichiarato. |
+| P3 — Affidabilità operativa | **ACTIVE — NEXT TASK** | È il task approvato dalla PR #426. Il primo gap da chiudere è backup/restore generale in ambiente isolato. |
+| P4 — Validazione Paper controllata | NOT STARTED | Solo dopo P3; mock/offline e preflight prima di qualsiasi test Paper autorizzato. |
+| P5 — Ricerca quantitativa PPO | DEFERRED / FROZEN | Nessun training, tuning o retraining. Serve una decisione quantitativa motivata sulla base del protocollo e delle evidenze A04. |
 
-**Residuo documentale:** recuperare il report A02 originale, se disponibile, per collegare il finding agli advisory esatti citati dall'audit. Questo gap di provenienza non annulla il risultato del retest tecnico e non giustifica una nuova campagna di test. Non attribuire retroattivamente al report originario advisory non verificati.
+P1 e P2 non devono essere riaperti né ripetuti senza una regressione, una modifica pertinente o evidenza che invalidi i risultati esistenti.
 
-**Uscita:** retest tecnico documentato — raggiunto; report originale/advisory mapping — gap documentale residuo.
+---
 
-### P1 — Distribuzione del modello PPO
+## 2. Architettura e perimetro del repository
 
-**Stato:** implementazione integrata con PR #414; Release [ppo-v1.0.0](https://github.com/iFabbro/STMAA/releases/tag/ppo-v1.0.0) pubblicata; installazione isolata verificata PASS. La verifica da un clone realmente pulito non è stata eseguita.
+L'inventario completo del tree GitHub sulla baseline indicata comprende 276 file. Le aree applicative sono:
 
-Il meccanismo distribuisce il modello senza committare pesi o metadati runtime in Git:
-- modello content-addressed e manifest di distribuzione;
-- verifica SHA-256 e dimensioni degli asset;
-- download HTTPS dalla GitHub Release controllata;
-- installazione atomica del manifest runtime, lock host-local e rollback;
-- generazioni precedenti preservate; nessuna deserializzazione del modello e nessun accesso al broker durante l'installazione.
+- **Entry point e onboarding:** `first_run.py`, `doctor.py`, `paper_preflight.py`, `paper_state_bootstrap.py`, `trade.py`, `train.py`, `hub.py`.
+- **Agenti e PPO:** ambiente di trading, caricamento/salvataggio del modello, shadow collector, ledger, snapshot, replay ed evaluator.
+- **Dati:** Alpaca feed, contratti OHLCV, feature engineering, processing e provenance dei dataset.
+- **Strategia e rischio:** interfaccia dei pesi, risk overlay e limiti di esposizione.
+- **Execution:** BrokerExecutor, riconciliazione corporate actions, DAY/OPG, sizing, notional cap, preflight e recovery.
+- **Persistenza e operatività:** SQLite logger, monitoring snapshot, Paper soak monitor/provider/runner/stop controller/report, metriche.
+- **Dashboard:** provider locali read-only e viste Textual.
+- **Ricerca e backtest:** benchmark, metriche, walk-forward e research protocol.
+- **Qualità e sicurezza:** 139 file di test, workflow CI multipiattaforma, Ruff, Gitleaks, Bandit, Semgrep e dependency audit.
 
-Asset verificati:
-- modello: `ppo_trading_model.fc4f70c21547484e4a45f5c486fa5389f7f6334c653837696ba2d859dddc0318.zip`, 204.896 byte, SHA-256 `fc4f70c21547484e4a45f5c486fa5389f7f6334c653837696ba2d859dddc0318`;
-- runtime metadata: `ppo_trading_model.zip.metadata.json`, 4.649 byte, SHA-256 `810c3318e8a17cd88bf3ba56c07df59a73bf5a0cbc7b3b3a1d1afad56faeff8e`;
-- distribution manifest: `ppo-distribution-manifest.json`, 477 byte, SHA-256 `f928f06411555fdb913f94df9da9647f7cbfbc9a727830d6cf61fb766d715222`.
+### Evidenze tecniche riutilizzabili
 
-**Evidenza installazione isolata (30-11-2026):** comando `install` eseguito dal checkout locale verso `/tmp/stmaa-ppo-install.iEha5U/models`, con nessun processo STMAA rilevato prima del test. Il file installato e il riferimento `model_sha256` coincidono (`fc4f70c21547484e4a45f5c486fa5389f7f6334c653837696ba2d859dddc0318`); `artifact_file` esiste e `contract_version=7`. I file modello e metadati nella directory `~/Projects/STMAA/models` hanno mantenuto gli hash attesi; `git status --short --branch` ha riportato `main...origin/main` senza modifiche. Il test non ha caricato/deserializzato il modello né eseguito inferenza o operazioni broker.
+| Area | Stato del codice e dei test | Limite da non confondere |
+|---|---|---|
+| PPO artifact integrity | SHA-256, filename content-addressed, manifest, buffer verificato prima della deserializzazione, lock e pruning fail-closed; test estesi in `src/tests/test_ppo_agent.py`. | Non equivale a backup dell'intera applicazione. |
+| PPO distribution | Installer Release verifica dimensioni e hash, pubblica la generazione e cambia atomicamente il manifest; tenta il rollback del manifest precedente se la pubblicazione fallisce. Test in `src/tests/test_ppo_artifact_distribution.py`. | Copre il modello, non un aggiornamento automatico del codice applicativo. |
+| Market data | Retry limitati per errori di trasporto, timeout/deadline, controlli su sessione giornaliera, dati mancanti e quote stale/invalide. | I test mock non garantiscono disponibilità continua del provider esterno. |
+| Broker execution | Intent persistiti, client order ID, riconciliazione read-only e verifica di identità/quantità/lato/tipo/stato; esito ambiguo o non verificabile resta bloccato. | Nessuna campagna completa di fault injection contro un broker reale. |
+| Broker state persistence | Schema/versione, revision check, scrittura temporanea, fsync, atomic replace e directory fsync; stato corrotto o incoerente blocca l'esecuzione. | La persistenza atomica non crea una copia di backup ripristinabile. |
+| SQLite/process lifecycle | Transazioni con rollback anche su interrupt; PID + process start token; le run vengono marcate failed solo se il proprietario è provatamente terminato. | Non esiste un backup/restore applicativo del database; il recovery di una run non equivale a riprendere la stessa sessione. |
+| Dashboard | Provider locali read-only; dati mancanti/incoerenti sono rappresentati come UNKNOWN/INVALID/STALE. | Le scritture del lifecycle di sessione in `hub.py` sono distinte dai provider read-only. |
+| Dataset provenance | Snapshot immutabili e manifest con hash. | Sono snapshot di lineage/dataset, non backup di broker state, SQLite e runtime. |
 
-**Uscita residua:** eseguire l'installazione da un clone realmente pulito per soddisfare letteralmente il criterio del nuovo checkout. Non introdurre MLflow senza una necessità dimostrata.
+Il modulo `src/execution/broker_executor.py` è esteso e concentra molte responsabilità. A06 è già chiuso con rischi residui: non avviare un refactor generale o riaprire A06 per ragioni di manutenibilità senza un blocker concreto.
 
-### P2 — First-run onboarding
+---
 
-**Stato: CLOSED — PASS WITH RESIDUAL RISKS (1 dicembre 2026, PR #425).**
+## 3. P3 — Affidabilità operativa: matrice aggiornata
 
-Il criterio di uscita — installazione da zero seguendo il README senza interventi tecnici manuali non documentati — è soddisfatto sulla base delle verifiche isolate documentate nel checkpoint:
-- First-run wizard: eseguito con `first_run.py --root /tmp/stmaa-first-run.3BrmEZ`; creato `.env` con permessi `600`, senza mostrare valori delle credenziali; il secondo avvio ha rifiutato correttamente la sovrascrittura.
-- Doctor: `PASS 12/12`, zero warning e zero failure, su clone isolato macOS Intel nell'ambiente Conda `stmaa-intel`.
-- Paper preflight: `PASS 5/5`, read-only; endpoint Paper, autenticazione, snapshot posizioni e stato ordini verificati; nessuna broker mutation e nessuna scrittura locale.
-- Stato Paper bootstrap: il file di stato era già presente; il README prevede di saltare il bootstrap in questo caso, quindi non è stato cancellato né rigenerato.
-- PR #425 ha corretto il README aggiungendo i comandi Intel Conda per `first_run.py` e `paper_preflight.py`; PR merged dopo tutti i quattro workflow CI/security in success.
+P3 mantiene esattamente gli scenari già approvati nella roadmap precedente. La nuova analisi distingue ciò che è già coperto da ciò che manca, evitando di trasformare ogni scenario in una nuova campagna di test.
 
-**Residui e limiti:** il wizard è stato provato in una directory temporanea separata perché il clone di verifica conteneva già `.env`; Doctor e Paper preflight sono stati eseguiti sul clone. Non è stato dichiarato un test feed indipendente: il README non documenta un comando separato di feed test in questo flusso. L'esito non equivale a validazione del trading o autorizzazione Live.
+| Scenario P3 | Valutazione | Evidenza / gap residuo |
+|---|---|---|
+| Backup e ripristino | **GAP — PRIORITÀ 1** | Non è presente un meccanismo generale che produca un backup coerente e dimostri il ripristino dello stato applicativo. SQLite, broker state JSON, monitoring snapshot e artefatti PPO hanno persistenza/snapshot separati, non una procedura unica di recovery. |
+| Aggiornamento e rollback | **PARTIAL** | Il ciclo di aggiornamento/rollback degli artefatti PPO è implementato e testato. Manca una procedura operativa completa e riproducibile per aggiornamento e rollback del checkout applicativo con dipendenze bloccate. Non serve introdurre un auto-updater. |
+| Modello mancante/corrotto | **COVERED IN TEST** | I test PPO verificano manifest, digest, path, symlink, deserializzazione del buffer verificato, salvataggio interrotto e caricamento. Riutilizzare queste prove. |
+| Dati mancanti/obsoleti | **COVERED IN TEST** | Feed e contratti dati applicano controlli su simboli mancanti, sessioni stale, quote non valide e timeout; riutilizzare i test pertinenti. |
+| Timeout e risultati broker ambigui | **COVERED IN MOCK/READ-ONLY SCOPE** | Intent persistiti e riconciliazione idempotente sono coperti da regressioni. Rimane il limite dichiarato: nessuna fault injection completa contro Alpaca reale. |
+| Database/processi bloccati | **PARTIAL** | Lock execution host-local e recovery delle run orfane sono implementati e testati. Va verificato in ambiente temporaneo il comportamento di contesa/errore SQLite e documentata la procedura operatore; nessun test deve coinvolgere il DB runtime. |
+| Gestione incidenti | **GAP** | Non è presente un runbook operativo unico con arresto, conservazione delle prove, verifica dello stato, riconciliazione, escalation e condizioni per la ripresa. |
 
-### P3 — Affidabilità operativa
+### P3.1 — Backup e restore isolati — PROSSIMA ATTIVITÀ
 
-Documentare e verificare in ambiente isolato:
-- backup e ripristino;
-- aggiornamento e rollback;
-- modello mancante/corrotto;
-- dati mancanti o obsoleti;
-- timeout e risultati broker ambigui;
-- database/processi bloccati;
-- gestione incidenti.
+Obiettivo: poter creare una copia verificabile dello stato necessario alla ripresa e dimostrare un ripristino in una directory temporanea, senza toccare account Paper o runtime reale.
 
-**Uscita:** procedure riproducibili e ripristino dimostrato in ambiente isolato.
+Perimetro da definire e documentare prima dell'implementazione:
+
+- Stato execution persistito, inclusi intent unresolved, liquidazioni pending/unresolved, ordini confermati e batch OPG.
+- Database SQLite, usando una copia coerente compatibile con transazioni/WAL e non una copia file improvvisata mentre è in uso.
+- Snapshot di monitoring necessari al recupero operativo.
+- Manifest PPO attivo e relativa generazione content-addressed, oppure procedura esplicita per reinstallare l'artefatto verificato dalla Release.
+- Manifest di backup con versione schema/app, timestamp, file inclusi, dimensioni e SHA-256.
+
+Esclusioni obbligatorie:
+
+- `.env`, API key, secret, token e credenziali.
+- File lock, file temporanei, cache e file parziali.
+- Qualsiasi operazione che scriva su runtime, modelli o configurazioni protette del checkout reale.
+- Qualsiasi broker call, ordine, cancellazione, sostituzione o liquidazione.
+
+Criteri di accettazione P3.1:
+
+1. Backup creato esclusivamente da fixture e directory temporanee.
+2. Manifest verificabile: percorso relativo, dimensione e SHA-256 di ogni elemento incluso.
+3. Restore verso una destinazione isolata e vuota; nessuna sovrascrittura implicita di file esistenti.
+4. Verifica post-restore di hash, schema JSON, integrità SQLite e riferimenti tra manifest e artefatti PPO.
+5. Gli intent unresolved/pending presenti nella fixture devono essere preservati; non possono essere trasformati in stato vuoto o considerati risolti.
+6. Backup corrotto, incompleto, con path non valido o hash errato deve fallire senza lasciare un restore parziale utilizzabile.
+7. Test mirati su `tmp_path`; nessun accesso al broker e nessuna modifica al runtime reale.
+
+**Uscita P3.1:** round-trip backup → restore dimostrato e ripetibile in ambiente isolato, con prove di integrità e preservazione dello stato safety-critical.
+
+### P3.2 — Aggiornamento e rollback
+
+- Riutilizzare l'installer PPO esistente e i test di rollback del manifest; non riscrivere il meccanismo.
+- Documentare aggiornamento/rollback del codice applicativo con commit noto, branch/checkout separato e installazione dipendenze da lock file.
+- Dimostrare la procedura in clone temporaneo; preservare `.env`, runtime, modelli e configurazione del checkout reale.
+- Nessun aggiornamento automatico, nuova dipendenza o modifica al modello.
+
+**Uscita P3.2:** procedura di update/rollback riproducibile, con identificazione del commit precedente e verifica del ripristino in clone isolato.
+
+### P3.3 — Recovery e failure handling già implementati
+
+Riutilizzare i test pertinenti per:
+- modello assente/corrotto e manifest non valido;
+- dati assenti/stale e timeout market-data;
+- submission broker ambigua, partial fill e riconciliazione dopo restart;
+- process lock, process identity e recovery delle run orfane;
+- stop sticky e persistenza delle evidenze.
+
+Aggiungere un test solo se l'analisi del gap mostra che una condizione P3 approvata non è coperta. Non ripetere intere suite per confermare codice non modificato.
+
+**Uscita P3.3:** matrice scenario → comportamento fail-closed → test/evidenza → risultato, senza broker mutation.
+
+### P3.4 — Incident runbook
+
+Documentare almeno:
+- condizioni che impongono stop e divieto di ripresa automatica;
+- come preservare log, SQLite e broker state prima di intervenire;
+- come distinguere stato locale da stato broker e come richiedere riconciliazione;
+- come gestire modello o manifest non verificabile;
+- quando usare restore e quando reinstallare un artefatto;
+- escalation e condizioni esplicite per autorizzare la ripresa.
+
+Nessun servizio di alert esterno, multi-host o sistema di incident management distribuito è richiesto da questa fase.
+
+**Uscita P3:** procedure riproducibili per tutti gli scenari approvati e restore dimostrato in ambiente isolato.
+
+---
+
+## 4. Fasi successive
 
 ### P4 — Validazione Paper controllata
 
-Dopo le modifiche a sicurezza, distribuzione e onboarding:
-1. test mock/offline proporzionati;
+Avviare solo dopo il completamento P3:
+
+1. regressioni mock/offline strettamente pertinenti;
 2. preflight read-only;
-3. eventuali test Paper solo con autorizzazione esplicita e perimetro definito.
+3. eventuale test Paper soltanto dopo autorizzazione esplicita, con obiettivo, durata, operazioni ammesse e criteri di stop definiti.
 
-Non ripetere automaticamente il soak di 48 ore: A07 è chiuso con rischi residui e il report automatico originario resta INCOMPLETE per il predicato coverage.
-
-**Uscita:** integrazione verificata nel perimetro autorizzato, senza confondere Paper con validazione delle esecuzioni reali.
+Non ripetere automaticamente il soak di 48 ore. A07 è chiuso con rischi residui; il run successivo documentato ha raggiunto la durata ma il report automatico è rimasto INCOMPLETE per il predicato coverage.
 
 ### P5 — Ricerca quantitativa PPO
 
-Priorità ultima. Mantenere congelato il modello e non avviare tuning/retraining. Nuovi esperimenti richiedono ipotesi, benchmark, costi, protocollo e criteri statistici definiti prima dell'esecuzione. I risultati A04 mostrano sensibilità al seed e non dimostrano un vantaggio economico robusto.
-
-**Uscita:** decisione quantitativa motivata sull'opportunità di proseguire, non una ricerca opportunistica del seed migliore.
-
-### Esclusioni correnti
-
-- Nessun Live Trading o mutazione broker.
-- Nessuna attivazione/raccolta del prospective holdout.
-- Nessun PPO training, tuning o hyperparameter search.
-- Nessun refactoring generale di BrokerExecutor.
-- Nessuna architettura multi-host/cloud non necessaria.
-- Nessun nuovo audit numerato senza trigger concreto.
-- Nessuna ripetizione di test/soak già validi senza motivo documentato.
-- Preservare `.env`, runtime, modelli, cap, configurazione protetta e holdout.
-
-### Prossimo intervento approvato
-
-**P3 — Affidabilità operativa.** Procedere con gli scenari e i criteri già definiti nella sezione P3, in ambiente isolato e senza workstream paralleli. P2 è chiuso con PASS WITH RESIDUAL RISKS dopo PR #425.
-
-Il residuo documentale P0 A02 (report originale/advisory mapping non recuperato) resta dichiarato come gap di provenienza, ma non è il prossimo task operativo e non giustifica nuove scansioni o retest senza evidenza concreta.
-
----
-## Stato e perimetro
-
-STMAA è un framework sperimentale/alpha per ricerca quantitativa, PPO, backtesting, controlli del rischio e integrazione Alpaca Paper. Non è certificato, non ha dimostrato redditività robusta e non è autorizzato per il trading live. Il superamento di CI, test o audit circoscritti non costituisce una garanzia di sicurezza assoluta o di performance futura.
-
-Il sistema ha raggiunto una base tecnica ampia: pipeline dati, contratti PPO, backtesting e benchmark, risk overlay, broker executor Paper-only, percorsi DAY/OPG, persistenza e riconciliazione, dashboard locale e raccolta shadow read-only. La presenza di questi componenti non significa che il prodotto sia completo o pronto per utenti esterni.
-
-## Stato degli audit
-
-| Audit | Stato | Valutazione | Residuo principale |
-|---|---|---:|---|
-| A01 — Software Engineering & Architecture | CLOSED — PASS WITH RESIDUAL RISKS | — | Report originale e mappa finding/remediation/retest non ancora recuperati nel dossier A08. |
-| A02 — Security & Supply Chain | CLOSED — PARTIAL | 6,5/10 | `A02-DEP-01` soddisfa i criteri tecnici di chiusura: PR #411 + retest `pip-audit` Intel (job `142096135097`, run `46488992898`); resta non recuperato il report A02 originale e l'esatto mapping advisory. |
-| A03 — AI Governance & Model Risk | CLOSED — PASS WITH RESIDUAL RISKS | 8/10 | Holdout PRE-FREEZE / NOT ACTIVE; raccolta non autorizzata. |
-| A04 — Quantitative & Statistical Validation | CLOSED — PASS WITH RESIDUAL RISKS | 7/10 | Seed sensitivity, nessun vantaggio economico robusto dimostrato, costi elevati; comparator exposure-matched multi-seed INCONCLUSIVE. |
-| A05 — Data Governance & Provenance | CLOSED — PASS WITH RESIDUAL RISKS | 7,5/10 | Provenienza persistita ma non centralizzata; i metadati non provano da soli la verità della fonte upstream. |
-| A06 — Execution Safety & Broker Boundary | CLOSED — PASS WITH RESIDUAL RISKS | 8/10 | Lock host-local, race guard-to-SDK, OPG senza catch-up automatico; nessun fault-injection broker reale o retest locale completo su macOS 12.7.6. |
-| A07 — Operational Resilience & Reliability | CLOSED — PASS WITH RESIDUAL RISKS | 8/10 | Soak read-only di 48 ore completato; report automatico INCOMPLETE per il predicato coverage e gap heartbeat massimo di 165.285 secondi. |
-| A08 — Audit Readiness & Evidence Dossier | CLOSED — DOCUMENTARY CONSOLIDATION WITH DECLARED GAPS | — | Dossier consolidato; gap evidenza espliciti. Chiusura amministrativa, non PASS generale. |
-
-I dettagli e le fonti per ciascun audit sono nel registro A08 e nei report originali disponibili. Dove il report originale o il retest non è recuperato, il registro lo dichiara come gap: non inferire una catena di evidenza mancante.
-
-## Risultati quantitativi PPO: limiti
-
-Il benchmark multi-seed copre 3 seed (42, 7, 21), 11 fold per seed e 33 esecuzioni PPO. I risultati sono descrittivi e mostrano sensibilità al seed, costi di negoziazione elevati e assenza di un vantaggio economico robusto dimostrato. Il comparator exposure-matched equal-weight multi-seed resta INCONCLUSIVE dove manca il payload di risultato; il confronto matched single-seed del seed 42 è una verifica separata e non può essere estesa agli altri seed.
-
-Il campione storico non autorizza ottimizzazione opportunistica, scelta retrospettiva del seed o dichiarazioni di redditività. Nessun tuning/retraining PPO va avviato senza un protocollo approvato e una motivazione basata su evidenza.
-
-## Stato operativo e sicurezza
-
-- Perimetro corrente: Alpaca Paper, fail-closed e nessun live trading.
-- Limite nozionale lordo operativo documentato: 1.000 USD aggregati DAY/OPG, con posizioni e riserve BUY pendenti incluse.
-- Il broker execution lock è host-local: è ammesso il modello single-host/single-active-executor; il coordinamento multi-host non è implementato.
-- Le mutazioni broker non fanno parte del lavoro documentale A08. Ogni eventuale test Paper con ordini richiede autorizzazione esplicita separata.
-- La dashboard usa provider locali read-only; le scritture di audit di sessione restano nel lifecycle di `hub.py`.
-- Holdout A03: PRE-FREEZE / NOT ACTIVE / COLLECTION NOT AUTHORIZED.
-
-### Review supplementare SR-F02
-
-La gestione dell'errore di export delle metriche nel percorso normale è stata corretta tramite PR #405. La correzione intercetta l'eccezione di export, preserva l'esito dell'esecuzione già completata e aggiunge un test mock per `OSError`; tutti i 9 check CI sul PR head sono terminati con `success`. Questa remediation tecnica non equivale a una certificazione generale degli altri percorsi di esecuzione.
-
-### Soak A07
-
-La Roadmap di progetto registra il run read-only di 48 ore `8b6f062e-472f-4e3b-88d9-b692763c61a5`, sul commit `001a66cddf134ea7c5344ff292a1c08d0458c198`, con 2.641 heartbeat e 2.641 shadow observations. Il report automatico resta `INCOMPLETE` per il criterio coverage; due retry market-data sono stati recuperati e l'integrità SQLite è stata riportata `ok`. A07 è stato chiuso con rischi residui secondo la Roadmap di progetto. Questi dati sono riportati dalla Roadmap/handoff: non sono stati rieseguiti durante questo riallineamento. Il report storico A07 relativo al tentativo precedente va preservato, non sovrascritto.
-
-## Gap di prodotto ancora aperti
-
-Questi punti sono limiti concreti da distinguere dalla chiusura degli audit:
-
-1. **Distribuzione del modello PPO:** la Release `ppo-v1.0.0` è pubblicata e l'installazione isolata è stata verificata; resta non testata l'installazione da un clone realmente pulito.
-2. **A02-DEP-01 — PyTorch su macOS Intel:** PR #406 ha introdotto il percorso Conda con PyTorch 2.15.0; PR #407 ha aggiornato documentazione e timeout del test multiprocesso. PR #411 (merge `10a7d4d2c52e70da2de42c2ff7c8028a4540e7ec`) rende esplicito l'inventory di `pip-audit` nell'ambiente Intel e fallisce se `torch` manca o se sono rilevate vulnerabilità. Il log del job Intel `142096135097` (run `46488992898`, PR head `5e719959905dbc616e7356266858fb4d68f289e3`) conferma `torch==2.15.0` nell'inventory, `No known vulnerabilities found` e assert PASS; job success. **A02-DEP-01 soddisfa i criteri tecnici di chiusura.** A02 resta `CLOSED — PARTIAL` (6,5/10) perché il report A02 originale e l'esatto mapping agli advisory non sono stati recuperati; questa lacuna di provenienza non va confusa con un retest tecnico mancante.
-3. **Gap documentali A08:** il dossier è chiuso sul piano documentale tramite PR #404, ma report A01/A02 e pacchetto artefatti del run A07 non sono ancora tutti collegati/recuperati. La chiusura non elimina tali lacune: devono restare esplicite finché non è disponibile la fonte primaria.
-4. **Validazione quantitativa:** i risultati non dimostrano un edge robusto; il comparator exposure-matched multi-seed è inconclusivo. Holdout prospettico non attivo e non autorizzato.
-5. **Limiti operativi A06:** coordinamento multi-host assente, nessun test fault-injection contro broker reale e nessun retest locale completo sul Mac Intel macOS 12.7.6.
-6. **Runbook e operatività di prodotto:** procedure di distribuzione/aggiornamento del modello, gestione backup/restore e gestione incidenti devono essere definite prima di un impiego esterno affidabile. Non sono state validate come capacità complete dal presente riallineamento.
-
-Questi gap sono ora ordinati nella Roadmap 2.2 qui sopra. L'ordine definisce priorità di prodotto, non autorizza automaticamente broker operations, modifiche a configurazioni protette o attività escluse.
-
-## Prossime azioni approvate
-
-La prossima attività documentale residua è recuperare il report A02 originale, se disponibile, per ricostruire il mapping advisory senza supposizioni. Il retest tecnico di `A02-DEP-01` è documentato e i relativi criteri tecnici sono soddisfatti; non ripeterlo in assenza di nuove evidenze materiali.
-
-## Regole permanenti
-
-- Ogni modifica passa da branch dedicato e PR; nessuna modifica diretta a `main`.
-- Verificare diff e controlli CI richiesti prima del merge. Il merge richiede autorizzazione esplicita dell'utente.
-- Non dichiarare CI, test, audit o verifiche superati se il relativo risultato non è stato osservato.
-- Preservare `.env`, runtime, modelli, cap, configurazione protetta e holdout.
-- Nessun Live Trading e nessuna mutazione broker senza autorizzazione esplicita per uno specifico test Alpaca Paper controllato.
-
+Resta congelata. Nessun training, tuning, hyperparameter search o attivazione holdout. I risultati A04 mostrano sensibilità al seed e non dimostrano un edge economico robusto. Qualsiasi esperimento futuro richiede ipotesi, benchmark, costi, protocollo e criteri statistici definiti prima dell'esecuzione.
 
 ---
 
-## Aggiornamento continuità — 1 dicembre 2026 (PR #416)
+## 5. Stato audit e rischi residui
 
-**Baseline:** `main` al merge commit `0d54eeabe8b6764892ffc0f4afd210bd2e26d9d0`.
+| Audit | Stato riportato | Residuo che resta esplicito |
+|---|---|---|
+| A01 — Software Engineering & Architecture | CLOSED — PASS WITH RESIDUAL RISKS | Report originale e tracciabilità finding/remediation/retest incompleti nel dossier. |
+| A02 — Security & Supply Chain | CLOSED — PARTIAL (6,5/10) | A02-DEP-01 soddisfa i criteri tecnici sul retest Intel PR #411; report originale e mapping advisory non recuperati. |
+| A03 — AI Governance & Model Risk | CLOSED — PASS WITH RESIDUAL RISKS (8/10) | Holdout PRE-FREEZE / NOT ACTIVE / COLLECTION NOT AUTHORIZED. |
+| A04 — Quantitative & Statistical Validation | CLOSED — PASS WITH RESIDUAL RISKS (7/10) | Sensibilità al seed; nessun vantaggio economico robusto dimostrato; comparator exposure-matched multi-seed INCONCLUSIVE. |
+| A05 — Data Integrity & Data Governance | CLOSED — PASS WITH RESIDUAL RISKS (7,5/10) | Provenienza persistita ma non centralizzata; i metadati non dimostrano da soli la verità della fonte upstream. |
+| A06 — Risk Controls & Execution Safety | CLOSED — PASS WITH RESIDUAL RISKS (8/10) | Lock host-local, race guard-to-SDK, OPG senza catch-up automatico; nessun fault-injection broker reale o retest locale completo su macOS 12.7.6. |
+| A07 — Operational Resilience & Reliability | CLOSED — PASS WITH RESIDUAL RISKS (8/10) | Run successivo di 48 ore registrato dalla Roadmap; report automatico INCOMPLETE per coverage e gap heartbeat massimo di 165,285 secondi. |
+| A08 — Audit Readiness & Evidence Dossier | CLOSED — DOCUMENTARY CONSOLIDATION WITH DECLARED GAPS | Chiusura documentale, non PASS generale; alcuni report originali e artefatti primari restano mancanti. |
 
-- PR [#414](https://github.com/iFabbro/STMAA/pull/414) e [#415](https://github.com/iFabbro/STMAA/pull/415) risultano merged: distribuzione PPO e relativo checkpoint documentale.
-- PR [#416](https://github.com/iFabbro/STMAA/pull/416) risulta merged con commit `0d54eeabe8b6764892ffc0f4afd210bd2e26d9d0`. La modifica aggiunge controlli platform-aware in `doctor.py`: Linux/macOS Apple Silicon e macOS Intel con ambiente `stmaa-intel`; README aggiornato con le invocazioni specifiche. La PR riporta 10 test mirati passati e `git diff --check` passato. I check CI sono stati dichiarati verdi dall'utente; non sono stati rieseguiti in questo aggiornamento.
-- PR aperte rilevate: #412 (documentazione A02-DEP-01), #403 (consolidamento A08) e #375 (evidenze PPO multi-seed). Nessuna riguarda l'onboarding; non interferire con esse.
-- Il residuo P0 documentale A02 (recupero report originale/advisory mapping) rimane aperto e non viene dichiarato risolto. Su istruzione esplicita dell'utente, il focus operativo corrente è il workstream **P2 — First-run onboarding**.
+### Distinzione necessaria sui run A07
 
-### Prossimo task operativo
+I due run non vanno confusi né sovrascritti:
 
-Proseguire la verifica end-to-end dell'onboarding da un clone realmente pulito, usando esclusivamente la procedura README e il percorso di installazione previsto per la piattaforma. Criterio di uscita P2: installazione da zero completata seguendo il README, senza interventi tecnici manuali non documentati. Riutilizzare i test mirati già verdi di PR #416; non ripeterli senza modifiche pertinenti. La verifica da clone pulito della distribuzione PPO resta prerequisito/residuo P1 e va integrata in questo percorso, senza modificare il modello o il runtime esistente.
+- Il report storico `docs/audit/A07_OPERATIONAL_RESILIENCE_REPORT.md` descrive il run `6c538292-6ddf-497c-be8f-1a929b3f1911`, fallito dopo circa 29h21.
+- La Roadmap registra un run successivo `8b6f062e-472f-4e3b-88d9-b692763c61a5`, con 2.641 heartbeat e 2.641 shadow observations su 48 ore; il report automatico resta INCOMPLETE per coverage.
 
-**Esclusioni:** nessuna broker mutation o Live Trading; nessuna modifica a `.env`, configurazione protetta, caps, modelli, runtime, holdout o account Paper; nessun PPO tuning/retraining; nessun nuovo audit; nessun edit diretto su `main`.
-
-
----
-
-## Aggiornamento continuità — 1 dicembre 2026 (clone pulito macOS Intel)
-
-**Evidenza P1 — distribuzione PPO: PASS.** Dal clone separato `~/Projects/STMAA-onboarding-check` (baseline `eb8bfcfac6dbbb0b00a339c037845b3ac3a3f75b`) è stata eseguita l'installazione della Release `ppo-v1.0.0` in `/tmp/stmaa-ppo-install.LjJjBV`. Il modello content-addressed ha SHA-256 `fc4f70c21547484e4a45f5c486fa5389f7f6334c653837696ba2d859dddc0318`, corrispondente al digest nel runtime manifest; `contract_version=7`; il controllo ZIP non ha rilevato errori.
-
-Il caricamento è stato poi verificato attraverso il percorso applicativo `PPOAgent.load()`, che ha chiamato realmente `stable_baselines3.PPO.load()` sul buffer verificato e ha superato `_validate_loaded_model()`. Lifecycle osservato: `ppo_initialized=True`, `model_discovered=True`, `model_loaded=True`, `model_validated=True`, `inference_available=True`. La validazione ha controllato shape observation/action (43/7), bounds [-1, 1], timestep positivi e inferenza deterministica su osservazione zero con output valido e finito.
-
-Ambiente: macOS 12.7.6 Intel x86_64, Conda `stmaa-intel`, Python 3.12.16, PyTorch 2.15.0, Stable-Baselines3 2.3.2. Nessun training, broker access/mutation, ordine o modifica a configurazioni/modelli protetti. Questa evidenza chiude il residuo P1 del test di distribuzione da clone pulito e caricamento checkpoint; non attesta performance o validazione end-to-end del trading.
-
-**Stato P2 — First-run onboarding: PARTIAL, non chiuso.** Il prerequisito di distribuzione/caricamento PPO è soddisfatto. Resta da completare e registrare il flusso utente end-to-end previsto dal README, inclusi wizard first-run, diagnostica locale e verifiche previste di configurazione/feed/account. Il criterio di uscita resta: installazione da zero completata seguendo il README, senza interventi tecnici manuali non documentati.
-
-**Prossimo passo operativo:** continuare sul clone isolato dal successivo step README non ancora verificato; riutilizzare la prova P1 appena completata e i test mirati PR #416 senza ripeterli. Nessun broker mutation/Live Trading, nessuna modifica a `.env`, configurazioni protette, caps, runtime, modelli o holdout. Dettagli e output nel [checkpoint onboarding 1 dicembre 2026](docs/STMAA_CHECKPOINT_2026-12-01.md).
-
+La seconda evidenza è riportata nella Roadmap e non equivale al recupero di tutti gli artefatti grezzi. Il report storico del primo run resta intatto.
 
 ---
 
-## Aggiornamento continuità — 1 dicembre 2026 (PR #422 — ricostruzione documentale A02)
+## 6. Disallineamenti documentali da non ripetere
 
-**Merge verificato:** [PR #422](https://github.com/iFabbro/STMAA/pull/422), merge commit `6e7038f1f3fe5a43c5e2c516f177272a65233220`.
+| Documento/area | Problema rilevato | Disposizione |
+|---|---|---|
+| Vecchia `ROADMAP.md` | Header ancora alla baseline PR #425; sezioni P1/P2 e blocchi di continuità in conflitto. | Sostituita da questa versione 3.0; la storia resta in Git. |
+| `docs/STMAA_OPERATIONAL_CHECKPOINT_P2_2026-12-01.md` | Riporta P2 PARTIAL, superato dalla chiusura registrata in PR #426. | Documento storico, non usare come stato corrente. |
+| `docs/STMAA_AI_HANDOFF_2026-12-01.md` | Baseline e task non aggiornati al merge #426. | Sostituito come handoff corrente dal file 2 dicembre. |
+| `docs/STMAA_RESIDUAL_WORK_REGISTER.md` | Snapshot 8 novembre, con attività e stati storici. | Registro storico; non governa il task corrente. |
+| Audit Program Director Project file del 29 novembre | Riporta A08 NOT STARTED, mentre il repository registra A08 CLOSED tramite PR #404. | Disallineamento Project-level da riallineare; non riaprire A08 per questo motivo. |
 
-- Aggiunto `docs/audit/A02_SECURITY_SUPPLY_CHAIN_RECONSTRUCTED.md`, esplicitamente identificato come **ricostruzione** basata su Roadmap, registro A08 e record del retest Intel A02.
-- La ricostruzione registra `A02-DEP-01` come tecnicamente chiuso secondo le evidenze già disponibili di PR #411, run `46488992898`, job Intel `142096135097`; non sono stati ripetuti test o scansioni.
-- **L'esito complessivo A02 non cambia:** `CLOSED — PARTIAL (6.5/10)`.
-- Il report A02 originale non è stato recuperato e l'esatto mapping agli advisory resta sconosciuto. Il nuovo documento non è l'originale e non attribuisce al vecchio audit advisory non verificati.
-- L'alert storico Gitleaks resta separato e non classificato: il rilevamento è documentato, ma una divulgazione effettiva di segreti non è dimostrata.
+### PR ancora aperte al momento del rebaseline
 
-**Chiusura della specifica attività documentale:** la ricostruzione autorizzata del report A02 è completata e merged. Questo chiude il task di ricostruzione, **non** il gap di provenienza relativo al report originale e non trasforma A02 in PASS. Il precedente P0 di recupero dell'originale resta un gap documentale non risolto; non è un retest tecnico pendente e non richiede una nuova campagna di test.
+| PR | Stato | Trattamento |
+|---|---|---|
+| #419 — checkpoint P2 | OPEN | Superata dalla PR #426; non è il task operativo corrente. |
+| #412 — evidenza A02-DEP-01 | OPEN | Contenuto da considerare rispetto alle successive PR #422/#423; non duplicare il closeout. |
+| #403 — consolidamento A04–A07 in A08 | OPEN | A08 è stato successivamente chiuso/documentato; non integrare senza confronto. |
+| #375 — evidenza PPO multi-seed | OPEN | Workstream di ricerca separato; non blocca P3 e resta deferito. |
 
-**Continuità operativa:** resta valido il workstream P2 — First-run onboarding, già indicato nell'aggiornamento del 1 dicembre. Non riaprire A02 né A08 per effetto di questa ricostruzione. Nessuna modifica tecnica, alle dipendenze, al runtime, alla configurazione o allo stato broker è stata eseguita.
-
+Queste PR non autorizzano workstream paralleli. La loro chiusura o eventuale aggiornamento è una successiva attività di igiene del repository, non un prerequisito per P3.
 
 ---
 
-## Aggiornamento continuità — 1 dicembre 2026 (PR #425 — chiusura P2)
+## 7. Vincoli permanenti
 
-**Merge verificato:** [PR #425](https://github.com/iFabbro/STMAA/pull/425), squash merge commit `c93f2cda95ae6bdd73a887c2d6a25d5d71c8da9a`. Head PR `69e3a93730cc4b159f72efdda47110c01d315362`. I workflow CI, Security Baseline, Security Static Analysis e Secrets scan sono tutti `completed/success`.
+- STMAA resta sperimentale/alpha, Paper-only e non dimostrato profittevole.
+- Nessun Live Trading.
+- Nessuna broker mutation o ordine durante P3.
+- Nessuna modifica a `.env`, account Paper, runtime, modelli, caps, configurazioni protette o holdout.
+- Nessun PPO training, tuning, retraining o attivazione holdout.
+- Nessuna architettura multi-host/cloud e nessun refactor generale di BrokerExecutor.
+- Nessun nuovo audit numerato o riapertura di audit chiusi senza trigger materiale.
+- Riutilizzare test/evidenze validi; test mirati, mock/offline e un comando alla volta.
+- Modifiche al repository solo su branch dedicato e PR; mai edit diretto su `main`.
+- La protezione GitHub di `main` risulta disabilitata e non risultano ruleset: il processo PR-only resta quindi una regola operativa da rispettare, non un vincolo attualmente imposto dalle branch rules.
+- Il merge richiede i controlli CI applicabili e l'autorizzazione prevista; non dichiarare un test, CI, merge o retest senza evidenza osservata.
 
-La PR aggiorna esclusivamente `README.md`, documentando i comandi corretti per macOS Intel nell'ambiente Conda `stmaa-intel` per First-Run e Paper preflight. `git diff --check` era passato; nessun test applicativo aggiuntivo era pertinente alla modifica documentale.
-
-**P2 — First-run onboarding: CLOSED — PASS WITH RESIDUAL RISKS.** Le verifiche del wizard, Doctor 12/12 e Paper preflight 5/5 sono registrate nel checkpoint del 1 dicembre. Il wizard è stato eseguito in una directory temporanea separata perché il clone aveva già un `.env`; il bootstrap Paper esistente è stato preservato. Nessuna broker mutation, ordine, scrittura locale o operazione Live. Non si dichiara un feed test indipendente, non documentato come comando separato nel README.
-
-**Prossimo task approvato: P3 — Affidabilità operativa**, secondo gli scenari e i limiti già definiti in questa Roadmap. Non avviare workstream paralleli.
-
+**Prossima azione unica:** completare P3.1 — definizione e implementazione minima del backup/restore in ambiente isolato, partendo dalla matrice dei file runtime da preservare e senza eseguire operazioni sullo stato Paper reale.

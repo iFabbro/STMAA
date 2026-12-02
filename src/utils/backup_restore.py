@@ -343,7 +343,7 @@ def backup_state(
             _assert_no_symlink_components(artifact_source, root)
             if not _regular_file(artifact_source) or _sha256(artifact_source) != digest:
                 raise BackupRestoreError("PPO active generation is missing or digest-mismatched")
-            manifest_rel = "payload/models/ppo_runtime.metadata.json"
+            manifest_rel = f"payload/models/{ppo_base.name}.metadata.json"
             artifact_rel = f"payload/models/{artifact_name}"
             entries.append(_entry("ppo_runtime_manifest", manifest_rel, manifest_source,
                                   staging / manifest_rel, required=True))
@@ -416,10 +416,14 @@ def _validate_manifest(backup: Path) -> tuple[dict, dict[str, Path]]:
             "broker_state": "payload/logs/execution/broker_state.json",
             "sqlite_audit_db": "payload/logs/stmaa.db",
             "monitoring_snapshot": "payload/logs/hub_state.json",
-            "ppo_runtime_manifest": "payload/models/ppo_runtime.metadata.json",
         }
         if role in expected_paths and relpath != expected_paths[role]:
             raise BackupRestoreError(f"unexpected payload path for role: {role}")
+        if role == "ppo_runtime_manifest" and (
+            len(safe.parts) != 3 or safe.parts[1] != "models"
+            or not safe.parts[2].endswith(".metadata.json")
+        ):
+            raise BackupRestoreError("PPO manifest payload path is unsafe")
         if role == "ppo_active_generation" and (len(safe.parts) != 3 or safe.parts[1] != "models"):
             raise BackupRestoreError("PPO generation payload path is unsafe")
         roles.add(role)
@@ -484,8 +488,12 @@ def restore_backup(
             "broker_state": "logs/execution/broker_state.json",
             "sqlite_audit_db": "logs/stmaa.db",
             "monitoring_snapshot": "logs/hub_state.json",
-            "ppo_runtime_manifest": "models/ppo_trading_model.zip.metadata.json",
         }
+        ppo_manifest_entry = entries.get("ppo_runtime_manifest")
+        if ppo_manifest_entry is not None:
+            mapping["ppo_runtime_manifest"] = (
+                f"models/{Path(ppo_manifest_entry['path']).name}"
+            )
         for role, entry in entries.items():
             if not entry["present"]:
                 absent.append(role)
@@ -528,9 +536,14 @@ def restore_backup(
                     or type(ppo_manifest.get("state_dim")) is not int
                     or ppo_manifest["state_dim"] <= 0):
                 raise BackupRestoreError("restored PPO manifest contract fields are unsupported")
-            expected_name = f"ppo_trading_model.{digest}.zip"
+            base_name = Path(mapping["ppo_runtime_manifest"]).name.removesuffix(".metadata.json")
+            base_path = Path(base_name)
+            expected_name = f"{base_path.stem}.{digest}{base_path.suffix}"
             if artifact_name != expected_name:
                 raise BackupRestoreError("restored PPO artifact filename does not match its digest")
+            generation_entry = entries["ppo_active_generation"]
+            if Path(generation_entry["path"]).name != artifact_name:
+                raise BackupRestoreError("PPO payload generation does not match manifest reference")
             artifact = staging / "models" / artifact_name
             if not artifact.is_file() or _sha256(artifact) != digest:
                 raise BackupRestoreError("restored PPO generation does not match manifest digest")

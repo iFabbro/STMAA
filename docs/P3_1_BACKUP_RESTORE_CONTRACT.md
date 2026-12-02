@@ -27,9 +27,9 @@ The implementation must use an explicit allowlist of logical artifacts. It must 
 
 ### 2.1 Effective paths and path safety
 
-- Resolve the broker-state path using the same repository-relative/absolute path semantics as `BrokerExecutor`.
-- Resolve the PPO model path from the effective `PPOAgent.model_path`; its runtime manifest is that path plus `.metadata.json`.
-- Do not read or include `.env`. If an effective override cannot be obtained from explicitly supplied process environment or backup arguments, stop and require the operator to provide the path explicitly.
+- Resolve the broker-state path exactly as `BrokerExecutor` does: `STMAA_BROKER_STATE_FILE` from the explicitly supplied process environment takes precedence; a relative override is anchored to the repository root; otherwise use `<repository>/logs/execution/broker_state.json`.
+- Resolve the PPO base model path with the shared `resolve_model_path()` semantics used by `PaperTradingBot`: explicit `model_path` argument first, then `STMAA_MODEL_PATH`, then `models/ppo_trading_model.zip`; relative paths are anchored to the repository root, not the current working directory. The runtime manifest is the resolved base path plus `.metadata.json`; the active generation is the manifest's `artifact_file` relative to the base path's parent.
+- The backup tool must not load `.env`. Its effective inputs are explicit backup arguments, then the process environment, then code defaults. If runtime configuration depends on a value that exists only in `.env`, require the operator to supply that value explicitly; do not guess or silently use a different artifact.
 - Store only a logical role and safe relative payload path in the backup manifest. Never persist absolute workstation paths.
 - Restore maps logical roles into canonical paths under the isolated destination; it must never write to original source paths.
 - Reject symlinks, non-regular files, path traversal, absolute payload paths, duplicate roles, duplicate payload paths, and paths escaping approved source or destination roots.
@@ -58,7 +58,14 @@ The complete broker-state JSON is the unit of preservation. In particular, backu
 
 The list above identifies known critical fields; it is not an allowlist. Unknown fields must also survive the round trip.
 
-A missing required collection, invalid type, unsupported schema version, malformed record, or corrupt broker-state document must fail closed. It must not be silently replaced with an empty collection or default state.
+Validate broker state against the persistence contract actually accepted by `BrokerExecutor`, without applying its in-memory compatibility migration:
+
+- Both supported versions (`state_schema_version` 1 and 2) require the four object maps `emergency_liquidation_pending`, `emergency_liquidation_unresolved`, `order_submission_unresolved`, and `order_submission_confirmed`; order-submission map values must be objects.
+- `state_revision`, when present, must be an integer greater than or equal to zero; its absence is accepted by the current loader as legacy revision zero and must remain absent in the backup/restore payload.
+- `corporate_action_reconciliation` is optional in both versions; if present it must be an object. Preserve absence rather than synthesizing an empty map.
+- Version 1 does not define `opg_batches`; preserve its absence. If a v1 document contains `opg_batches`, reject it as a mixed/unsupported schema rather than silently dropping or rewriting it.
+- Version 2 requires `opg_batches` as an object map whose values are objects.
+- Preserve any additional fields and nested values unchanged. Unsupported schema versions, missing version-required fields, invalid types, malformed records, or corrupt JSON fail closed. Do not apply the v1-to-v2 in-memory upgrade performed by `BrokerExecutor._load_state()`.
 
 Restore is a byte-preserving local recovery operation, not a broker reconciliation. It must not mark intents confirmed/completed, clear pending or unresolved entries, refresh timestamps, or infer that an ambiguous submission did not occur.
 
@@ -76,16 +83,17 @@ Create backup output with restrictive permissions where supported. This workflow
 
 ## 5. Consistency and backup preconditions
 
-1. STMAA application processes must be stopped before the backup begins. No process may be writing broker state, monitoring state, model metadata, or SQLite.
-2. The backup must fail closed if process quiescence cannot be established. It must not stop processes itself.
-3. SQLite must be captured with SQLite Online Backup API (or an equivalent SQLite-supported consistent snapshot). Do not copy only `stmaa.db` at filesystem level while it may be open.
-4. Do not package `-wal` or `-shm` as independent payload files. The standalone SQLite snapshot must pass `PRAGMA integrity_check` and `PRAGMA foreign_key_check`.
-5. Read broker JSON and the PPO manifest/model pair without following symlinks; validate before publishing the backup.
-6. Assemble the backup in a new staging directory and publish under a new, non-existing backup destination. Never overwrite an existing backup.
+1. The operator must stop every STMAA process that can write any included source before starting backup. The backup tool must never stop, signal, or otherwise control those processes.
+2. The current persistence code does **not** expose one shared maintenance/quiescence barrier across broker JSON, monitoring JSON, PPO metadata/artifacts, and SQLite. The broker `.lock` serializes broker-state persistence only; the PPO artifact lock protects PPO artifact publication only; monitoring writes use atomic replacement without a shared lock; SQLite connections are independent. Therefore absence of an individual lock or PID is not proof that all writers have stopped.
+3. For this P3.1 implementation, backup is permitted only after an explicit operator quiescence attestation is supplied through the backup API/CLI. The tool must record that attestation and its timestamp in the manifest/report, and must perform a best-effort read-only process check for known STMAA writer entry points. If the attestation is absent, process enumeration is unavailable, or a known writer is detected, fail closed. The process check is supplementary and must never be described as proof that no arbitrary Python process can write these files.
+4. The tool must report quiescence as `operator_attested` (not `machine_verified`). It must not claim a cross-file atomic point-in-time snapshot. If the operator cannot safely attest that all writers are stopped, backup is refused.
+5. A future machine-enforced guarantee would require a common maintenance barrier adopted by every writer; that is outside this document's approved P3.1 scope and must not be simulated by checking unrelated locks.
+6. SQLite must be captured with SQLite Online Backup API (or an equivalent SQLite-supported consistent snapshot). Do not copy only `stmaa.db` at filesystem level while it may be open.
+7. Do not package `-wal` or `-shm` as independent payload files. The standalone SQLite snapshot must pass `PRAGMA integrity_check` and `PRAGMA foreign_key_check`.
+8. Read broker JSON and the PPO manifest/model pair without following symlinks; validate before publishing the backup.
+9. Assemble the backup in a new staging directory and publish under a new, non-existing backup destination. Never overwrite an existing backup.
 
-Quiescence is required because a consistent SQLite snapshot alone cannot guarantee a cross-file point-in-time match with broker JSON, monitoring state, and the PPO manifest/model pair.
-
-The implementation must define and test how it establishes quiescence. It must not assume that checking one PID, one lock, or one database connection proves that every writer has stopped.
+Quiescence is required because a consistent SQLite snapshot alone cannot guarantee a cross-file point-in-time match with broker JSON, monitoring state, and the PPO manifest/model pair. The current code supports per-resource atomicity/locking in places, not a repository-wide snapshot barrier.
 
 ## 6. Backup format and manifest
 
@@ -124,10 +132,10 @@ Every present payload file must have exactly one manifest entry, and every prese
 
 - [ ] Backup and restore tests use only synthetic fixtures and temporary directories.
 - [ ] Tests never read or write the real checkout's `.env`, `logs/`, `models/`, runtime, or broker state.
-- [ ] Backup refuses active/non-quiescent writers and never stops them.
+- [ ] Backup requires an explicit operator quiescence attestation, records it as `operator_attested`, performs the documented best-effort read-only process check, refuses when that check is unavailable or a known writer is detected, and never stops processes. It does not claim machine-verified global quiescence.
 - [ ] Manifest records exact file sizes and SHA-256; payload tampering is detected.
 - [ ] SQLite snapshot passes integrity and foreign-key checks and preserves fixture rows and relationships.
-- [ ] Broker unresolved submissions, confirmed submissions, pending/unresolved liquidations, OPG batches, corporate-action reconciliation, and unknown fixture fields survive round trip unchanged.
+- [ ] Broker unresolved submissions, confirmed submissions, pending/unresolved liquidations, supported-version OPG batches, optional corporate-action reconciliation, and unknown fixture fields survive round trip unchanged; v1/v2 validation follows the version-specific rules in Section 3 without schema migration.
 - [ ] PPO manifest references the exact restored content-addressed generation and digest verification passes.
 - [ ] Missing optional monitoring state is explicit; missing/corrupt required state fails closed.
 - [ ] Restore rejects non-empty destinations, traversal, symlinks, duplicate roles/paths, missing/unlisted files, and corrupt payloads.

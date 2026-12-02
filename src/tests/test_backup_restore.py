@@ -228,3 +228,61 @@ def test_ppo_manifest_and_exact_content_addressed_generation_round_trip(tmp_path
     assert json.loads(
         (restored / "models/ppo_trading_model.zip.metadata.json").read_text()
     ) == manifest
+
+
+def test_v2_requires_opg_batches_and_broker_corruption_fails_closed(tmp_path: Path):
+    root = tmp_path / "repo"
+    state = _broker_state(version=2)
+    del state["opg_batches"]
+    (root / "logs/execution").mkdir(parents=True)
+    (root / "logs/execution/broker_state.json").write_text(json.dumps(state))
+    with pytest.raises(BackupRestoreError, match="OPG"):
+        _backup(root, tmp_path / "archive")
+
+    (root / "logs/execution/broker_state.json").write_text("{broken")
+    with pytest.raises(BackupRestoreError, match="invalid JSON"):
+        _backup(root, tmp_path / "archive")
+
+
+def test_manifest_rejects_duplicate_entries_and_unlisted_payloads(tmp_path: Path):
+    root = tmp_path / "repo"
+    root.mkdir()
+    archive = tmp_path / "archive"
+    _backup(root, archive)
+    manifest_path = archive / "manifest.json"
+    manifest = json.loads(manifest_path.read_text())
+    manifest["entries"][1]["role"] = manifest["entries"][0]["role"]
+    manifest_path.write_text(json.dumps(manifest))
+    with pytest.raises(BackupRestoreError, match="duplicate"):
+        restore_backup(archive, tmp_path / "restored")
+
+    _backup(root, tmp_path / "archive-2")
+    (tmp_path / "archive-2/payload/unlisted.bin").write_bytes(b"unexpected")
+    with pytest.raises(BackupRestoreError, match="unlisted"):
+        restore_backup(tmp_path / "archive-2", tmp_path / "restored-2")
+
+
+def test_staging_publication_failures_leave_no_usable_destination(tmp_path: Path, monkeypatch):
+    from src.utils import backup_restore
+
+    root = tmp_path / "repo"
+    root.mkdir()
+    archive = tmp_path / "archive"
+
+    def fail_replace(*args, **kwargs):
+        raise OSError("injected publish failure")
+
+    monkeypatch.setattr(backup_restore.os, "replace", fail_replace)
+    with pytest.raises(OSError, match="injected"):
+        _backup(root, archive)
+    assert not archive.exists()
+    assert not list(tmp_path.glob(".archive.staging-*"))
+
+    monkeypatch.undo()
+    _backup(root, archive)
+    restored = tmp_path / "restored"
+    monkeypatch.setattr(backup_restore.os, "replace", fail_replace)
+    with pytest.raises(OSError, match="injected"):
+        restore_backup(archive, restored)
+    assert not restored.exists()
+    assert not list(tmp_path.glob(".restored.restore-*"))

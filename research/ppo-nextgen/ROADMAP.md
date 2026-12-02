@@ -78,23 +78,68 @@ Componenti separati e testabili: data contract, feature/pattern pipeline, portfo
 **Uscita:** branch isolato e roadmap presente; nessuna modifica al PPO legacy.
 
 ### N1 — Contratto dati OHLCV
-**Stato: NOT STARTED**
+**Stato: DESIGN COMPLETE — IMPLEMENTATION PENDING**
 
-Dati canonici per ogni simbolo e barra:
-- timestamp con timezone/sessione esplicita e ordinamento strettamente crescente;
-- Open, High, Low, Close, Volume obbligatori, numerici e validati;
-- controlli OHLC coerenti (High >= Open/Close/Low; Low <= Open/Close/High), prezzi positivi e volume non negativo;
-- provider, feed, timeframe, adjustment policy, retrieval time, simbolo e hash/provenance;
-- gestione esplicita di sessioni, festività, dati mancanti, duplicati e corporate actions;
-- nessun forward-fill dei prezzi o del volume per creare barre negoziabili;
-- allineamento multi-asset senza usare dati futuri: una barra è disponibile solo dopo la sua chiusura e il suo timestamp di disponibilità;
-- separazione rigorosa tra prezzi/feature usati per osservare e prezzi usati per eseguire.
+#### N1.1 — Modello canonico dei dati
 
-La prima versione mantiene il timeframe daily e la convenzione di esecuzione dichiarata dal simulatore. Multi-timeframe e fonti aggiuntive sono fuori dal primo incremento.
+Il contratto v1 usa una struttura normalizzata e indipendente dal provider. Ogni barra è identificata da `(instrument_id, session_date, timeframe)` e contiene:
+- `open`, `high`, `low`, `close`: prezzi osservati non rettificati (*as-traded*), in valuta dello strumento;
+- `volume`: volume della sessione espresso in unità negoziate secondo la definizione del provider;
+- `bar_start_at`, `bar_end_at`, `available_at`: timestamp timezone-aware in UTC; `session_date` resta la data di negoziazione nel fuso dell'exchange;
+- `instrument_id`, ticker valido in quella data, MIC/exchange, currency e timeframe;
+- metadati di acquisizione: provider, feed, endpoint/prodotto dati, adjustment mode, retrieved_at, versione dello schema, hash del payload originale e identificativo del batch.
 
-**Decisioni da fissare prima dell'implementazione:** policy di adjustment coerente per feature, valorizzazione del portafoglio ed execution; calendario/sessioni; comportamento per simboli non ancora quotati o delistati; regole di disponibilità temporale dei dati.
+OHLCV grezzo e payload originale sono immutabili dopo l'acquisizione. Correzioni del provider producono una nuova versione del batch, non una riscrittura silenziosa della provenienza precedente.
 
-**Uscita:** schema versionato, validatori, dataset fixture e test per dati invalidi/mancanti/duplicati, timestamp e allineamento.
+#### N1.2 — Prezzi, adjustment e corporate actions
+
+**Decisione D-001:** conservare come fonte canonica OHLCV *unadjusted/as-traded*. Non usare una serie provider-adjusted come prezzo di fill o come unica fonte storica.
+
+- Le feature del nuovo PPO partono dai dati grezzi e applicano trasformazioni causali esplicite.
+- Split/reverse split sono eventi datati: al momento efficace aggiornano quantità detenute e riferimento di costo del ledger; non si applica retroattivamente al passato un fattore derivato da eventi futuri.
+- Dividendi cash sono accrediti/addebiti del ledger alla data/evento previsto dal contratto; il movimento ex-dividend resta visibile nella serie di mercato.
+- Spin-off, merger, symbol change, delisting e altre azioni non rappresentabili con regole certe mettono lo strumento in stato non negoziabile/UNKNOWN finché il relativo evento non è modellato.
+- Si possono derivare serie normalizzate per analisi/feature, ma devono essere distinte dai dati canonici, versionate e riproducibili a partire da OHLCV + eventi. Nessuna serie derivata può diventare prezzo di esecuzione.
+
+**Motivazione:** evita che prezzi rettificati con conoscenza di eventi futuri contaminino il replay storico e mantiene separati osservazione, accounting ed esecuzione. I dettagli contabili degli eventi saranno implementati e testati nel ledger N3/N5.
+
+#### N1.3 — Tempo, calendario e disponibilità
+
+**Decisione D-002:**
+- Prima versione: barre daily per strumenti azionari USA, calendario ufficiale della relativa sessione regolare; extended-hours escluse.
+- I timestamp sono timezone-aware; UTC per ordinamento e join, timezone dell'exchange per session date e calendario. Vietato convertire timestamp in indici naive.
+- `available_at` è il primo istante in cui la barra completa può essere consumata dalla policy: non prima della chiusura della sessione e della disponibilità del dato secondo la regola di ingestione documentata.
+- Una decisione basata sulla barra t avviene solo dopo `available_at(t)`; l'esecuzione simulata più precoce è nella successiva sessione negoziabile. Il fill price preciso è definito in N5, non dal contratto dati.
+- Il calendario distingue festività/chiusure ufficiali da barre attese ma mancanti. Una sessione chiusa non è un dato mancante.
+- Nessun forward-fill OHLCV, volume o barra sintetica per rendere negoziabile una sessione assente.
+
+#### N1.4 — Allineamento multi-asset e universo storico
+
+- Ogni strumento mantiene il proprio calendario e timestamp di disponibilità. Il portfolio observation builder può usare solo l'ultima informazione effettivamente disponibile per ciascun asset, con età del dato esplicita.
+- Una barra non ancora disponibile non può entrare nell'osservazione, nel calcolo di feature o nell'esecuzione. Le osservazioni non sincronizzate devono esporre freshness/availability, non nascondere il disallineamento.
+- **Decisione D-003:** l'universo deve essere point-in-time, includendo strumenti successivamente delistati e cambi di simbolo quando i dati verificabili esistono. Non è consentito ricostruire il passato usando soltanto i ticker sopravvissuti oggi.
+- Se la copertura point-in-time o gli eventi di delisting non sono disponibili/verificabili, il dataset deve dichiarare il limite e il relativo esperimento non può essere presentato come libero da survivorship bias. La disponibilità effettiva di tale storico resta da verificare prima di selezionare il dataset di training.
+
+#### N1.5 — Quality gates
+
+Per ogni batch e barra:
+- schema, tipi, valori finiti, prezzi strettamente positivi e volume non negativo;
+- `high >= max(open, close, low)` e `low <= min(open, close, high)`;
+- chiave strumento/sessione/timeframe univoca, ordinamento crescente e nessun duplicato;
+- calendario coerente, nessuna sessione inattesa e nessuna barra attesa mancante non spiegata;
+- timestamp coerenti (`bar_start_at < bar_end_at <= available_at`) e nessuna disponibilità futura rispetto all'istante di decisione;
+- corporate actions collegate a strumento, tipo, effective date, fonte e versione;
+- provenienza completa e hash verificabile del payload/batch.
+
+Dati invalidi, ambigui o mancanti non vengono corretti per supposizione: il batch fallisce o viene isolato con stato esplicito. Non si applica forward-fill.
+
+#### N1.6 — Perimetro v1 e uscita
+
+- Timeframe daily; azioni USA; sessione regolare; OHLCV unadjusted; corporate actions esplicite.
+- Provider dietro adapter: la semantica canonica non deve dipendere dal formato proprietario. La scelta del provider concreto e la verifica della copertura storica/licenza sono prerequisiti per il dataset, non assunzioni del contratto.
+- Multi-timeframe, intraday, extended-hours e strumenti non azionari sono fuori dal primo incremento.
+
+**Uscita N1:** schema dati versionato, adapter/provider contract, calendario/session resolver, validator e fixture offline. Test minimi per OHLC invalidi, duplicati, sessioni mancanti vs festività, timestamp/timezone/DST, disponibilità causale, eventi corporate action e allineamento multi-asset. Nessun accesso al broker e nessun training.
 
 ### N2 — Feature OHLCV e pattern numerici
 **Stato: NOT STARTED**
@@ -218,15 +263,15 @@ Valutare rendimento netto, drawdown, volatilità, turnover, esposizione, costi, 
 | ID | Data | Esito | Evidenza / decisione |
 |---|---|---|---|
 | CP-000 | 2026-12-02 | BRANCH CREATED | Branch dedicato creato dalla baseline main `ccd49ef27d735b6fc7cd17decb734760ad743efc`. |
-| CP-001 | — | PENDING | Approvazione/implementazione del contratto dati N1. |
+| CP-001 | 2026-12-02 | DESIGN COMPLETE | N1 contract decisions recorded: raw as-traded OHLCV, explicit corporate actions, timezone-aware availability, exchange calendars, point-in-time universe and fail-closed quality gates. Implementation and provider coverage verification pending. |
 
 ## 6. Registro decisioni aperte
 
 | ID | Decisione | Stato |
 |---|---|---|
-| D-001 | Policy di adjustment e coerenza prezzi osservati/esecuzione | OPEN — N1 |
-| D-002 | Calendario, timezone e disponibilità temporale delle barre | OPEN — N1 |
-| D-003 | Universo storico point-in-time e trattamento delisting | OPEN — N1 |
+| D-001 | Policy di adjustment e coerenza prezzi osservati/esecuzione | DECIDED — canonical unadjusted/as-traded OHLCV; corporate actions explicit and causal |
+| D-002 | Calendario, timezone e disponibilità temporale delle barre | DECIDED — daily regular US sessions; timezone-aware UTC timestamps plus exchange session date and available_at |
+| D-003 | Universo storico point-in-time e trattamento delisting | DECIDED — required where verifiable; actual provider/history coverage remains a dataset gate |
 | D-004 | Definizioni esatte e finestre dei pattern numerici | OPEN — N2 |
 | D-005 | Unità, segni e campi completi dello stato portafoglio | OPEN — N3 |
 | D-006 | Limiti long/short, borrow e margine | OPEN — N4 |

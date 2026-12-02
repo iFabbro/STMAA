@@ -116,7 +116,7 @@ def _validate_broker_state(state: dict) -> None:
 
 def _sqlite_validate(path: Path) -> None:
     try:
-        connection = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+        connection = sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)
         try:
             integrity = connection.execute("PRAGMA integrity_check").fetchall()
             foreign_keys = connection.execute("PRAGMA foreign_key_check").fetchall()
@@ -264,9 +264,16 @@ def backup_state(
 
     ppo_base = None
     if include_ppo:
-        raw = os.fspath(model_path) if model_path is not None else env.get(
-            "STMAA_MODEL_PATH", "models/ppo_trading_model.zip"
-        )
+        if model_path is not None:
+            raw = os.fspath(model_path)
+            if not raw.strip():
+                raise BackupRestoreError("explicit PPO model_path must not be empty")
+        elif "STMAA_MODEL_PATH" in env:
+            raw = env["STMAA_MODEL_PATH"]
+            if not isinstance(raw, str) or not raw.strip():
+                raise BackupRestoreError("STMAA_MODEL_PATH must not be empty")
+        else:
+            raw = "models/ppo_trading_model.zip"
         ppo_base = Path(raw).expanduser()
         if not ppo_base.is_absolute():
             ppo_base = root / ppo_base
@@ -317,7 +324,7 @@ def backup_state(
             if not isinstance(digest, str) or not _SHA256.fullmatch(digest):
                 raise BackupRestoreError("PPO manifest model_sha256 is invalid")
             if (not isinstance(artifact_name, str) or Path(artifact_name).name != artifact_name
-                    or artifact_name in ("", ".", "..")):
+                    or chr(92) in artifact_name or artifact_name in ("", ".", "..")):
                 raise BackupRestoreError("PPO manifest artifact_file is unsafe")
             if (type(ppo_manifest.get("contract_version")) is not int
                     or ppo_manifest.get("contract_version") != 7
@@ -474,7 +481,8 @@ def restore_backup(
             digest = ppo_manifest.get("model_sha256")
             artifact_name = ppo_manifest.get("artifact_file")
             if not isinstance(digest, str) or not _SHA256.fullmatch(digest) \
-                    or not isinstance(artifact_name, str) or Path(artifact_name).name != artifact_name:
+                    or not isinstance(artifact_name, str) or Path(artifact_name).name != artifact_name
+                    or "/" in artifact_name or chr(92) in artifact_name:
                 raise BackupRestoreError("restored PPO manifest reference is invalid")
             if (type(ppo_manifest.get("contract_version")) is not int
                     or ppo_manifest.get("contract_version") != 7

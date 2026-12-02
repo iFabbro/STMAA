@@ -13,6 +13,7 @@ import shutil
 import sqlite3
 import stat
 import subprocess
+import sys
 import tempfile
 from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
@@ -138,7 +139,7 @@ def _sqlite_validate(path: Path) -> None:
 def _process_listing() -> list[str]:
     if os.name == "nt":
         raise BackupRestoreError("read-only process enumeration is unavailable on this platform")
-    command = ["ps", "-axo", "pid=,command="] if __import__("sys").platform == "darwin" else [
+    command = ["ps", "-axo", "pid=,command="] if sys.platform == "darwin" else [
         "ps", "-eo", "pid=,args="
     ]
     try:
@@ -163,7 +164,10 @@ def _check_quiescence(process_listing: Callable[[], list[str]] | None) -> None:
 
 def _copy_file(source: Path, target: Path) -> None:
     target.parent.mkdir(parents=True, exist_ok=True)
-    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
+    nofollow = getattr(os, "O_NOFOLLOW", None)
+    if nofollow is None:
+        raise BackupRestoreError("O_NOFOLLOW is required for safe file copying")
+    flags = os.O_RDONLY | nofollow
     fd = os.open(source, flags)
     try:
         if not stat.S_ISREG(os.fstat(fd).st_mode):
@@ -182,7 +186,7 @@ def _copy_file(source: Path, target: Path) -> None:
 def _sqlite_backup(source: Path, target: Path) -> None:
     target.parent.mkdir(parents=True, exist_ok=True)
     try:
-        with sqlite3.connect(f"file:{source}?mode=ro", uri=True) as src:
+        with sqlite3.connect(source.as_uri() + "?mode=ro", uri=True) as src:
             with sqlite3.connect(target) as dst:
                 src.backup(dst)
         _sqlite_validate(target)
@@ -284,11 +288,11 @@ def backup_state(
             broker = _json_object(broker_source, "broker state")
             _validate_broker_state(broker)
         entries.append(_entry("broker_state", broker_rel, broker_source, broker_target,
-                              required=False))
+                              required=broker_source.exists()))
 
         sqlite_rel = "payload/logs/stmaa.db"
         entries.append(_entry("sqlite_audit_db", sqlite_rel, sqlite_source,
-                              staging / sqlite_rel, required=False, sqlite=True))
+                              staging / sqlite_rel, required=sqlite_source.exists(), sqlite=True))
 
         monitor_rel = "payload/logs/hub_state.json"
         if monitoring_source.exists():
@@ -344,7 +348,8 @@ def _validate_manifest(backup: Path) -> tuple[dict, dict[str, Path]]:
     if not _regular_file(manifest_path):
         raise BackupRestoreError("backup manifest is missing or unsafe")
     manifest = _json_object(manifest_path, "backup manifest")
-    if manifest.get("format") != FORMAT or manifest.get("format_version") != FORMAT_VERSION:
+    if manifest.get("format") != FORMAT or type(manifest.get("format_version")) is not int \
+            or manifest.get("format_version") != FORMAT_VERSION:
         raise BackupRestoreError("backup format/version is unsupported")
     quiescence = manifest.get("quiescence")
     if not isinstance(quiescence, dict) or quiescence.get("status") != "operator_attested" \
@@ -365,6 +370,8 @@ def _validate_manifest(backup: Path) -> tuple[dict, dict[str, Path]]:
             raise BackupRestoreError("manifest contains duplicate payload paths")
         roles.add(role)
         paths.add(relpath)
+        if type(entry.get("required")) is not bool:
+            raise BackupRestoreError("manifest required flag must be boolean")
         present = entry.get("present")
         if type(present) is not bool:
             raise BackupRestoreError("manifest present flag must be boolean")
@@ -383,6 +390,10 @@ def _validate_manifest(backup: Path) -> tuple[dict, dict[str, Path]]:
         if not _regular_file(path) or path.stat().st_size != size or _sha256(path) != digest:
             raise BackupRestoreError(f"payload validation failed for role: {role}")
         payloads[role] = path
+    if not {"broker_state", "sqlite_audit_db", "monitoring_snapshot"}.issubset(roles):
+        raise BackupRestoreError("manifest is missing a required logical role entry")
+    if ("ppo_runtime_manifest" in roles) != ("ppo_active_generation" in roles):
+        raise BackupRestoreError("PPO manifest and active-generation entries must appear together")
     payload_root = backup / "payload"
     actual = set()
     if payload_root.exists():

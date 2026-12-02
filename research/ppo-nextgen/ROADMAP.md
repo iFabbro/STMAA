@@ -80,6 +80,8 @@ Componenti separati e testabili: data contract, feature/pattern pipeline, portfo
 ### N1 — Contratto dati OHLCV
 **Stato: DESIGN COMPLETE — IMPLEMENTATION PENDING**
 
+Specifica canonica dettagliata: [`N1_MARKET_DATA_CONTRACT.md`](N1_MARKET_DATA_CONTRACT.md), contract `1.0.0-draft`. La sezione seguente mantiene le decisioni sintetiche e i gate operativi.
+
 #### N1.1 — Modello canonico dei dati
 
 Il contratto v1 usa una struttura normalizzata e indipendente dal provider. Ogni barra è identificata da `(instrument_id, session_date, timeframe)` e contiene:
@@ -263,7 +265,7 @@ Valutare rendimento netto, drawdown, volatilità, turnover, esposizione, costi, 
 | ID | Data | Esito | Evidenza / decisione |
 |---|---|---|---|
 | CP-000 | 2026-12-02 | BRANCH CREATED | Branch dedicato creato dalla baseline main `ccd49ef27d735b6fc7cd17decb734760ad743efc`. |
-| CP-001 | 2026-12-02 | DESIGN COMPLETE | N1 contract decisions recorded: raw as-traded OHLCV, explicit corporate actions, timezone-aware availability, exchange calendars, point-in-time universe and fail-closed quality gates. Implementation and provider coverage verification pending. |
+| CP-001 | 2026-12-02 | DESIGN COMPLETE | Specifica `N1_MARKET_DATA_CONTRACT.md` (commit `c9d4b02d88526492af9727bb9bcf86e32949cda7`): raw as-traded OHLCV, corporate actions esplicite e causali, timestamp UTC con `available_at`, calendario exchange, universo point-in-time e quality gates fail-closed. Implementazione e verifica copertura provider ancora pending. |
 
 ## 6. Registro decisioni aperte
 

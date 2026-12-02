@@ -139,6 +139,7 @@ def test_attestation_and_process_check_fail_closed(tmp_path: Path):
 
 def test_missing_optional_files_are_explicit(tmp_path: Path):
     root = tmp_path / "repo"
+    root.mkdir()
     archive = tmp_path / "archive"
     manifest = _backup(root, archive)
     entries = {item["role"]: item for item in manifest["entries"]}
@@ -166,6 +167,7 @@ def test_payload_tampering_is_detected_before_restore(tmp_path: Path):
 
 def test_restore_rejects_nonempty_destination_and_manifest_traversal(tmp_path: Path):
     root = tmp_path / "repo"
+    root.mkdir()
     archive = tmp_path / "archive"
     _backup(root, archive)
     occupied = tmp_path / "occupied"
@@ -193,9 +195,36 @@ def test_symlink_source_is_rejected(tmp_path: Path):
 
 def test_backup_never_overwrites_existing_destination(tmp_path: Path):
     root = tmp_path / "repo"
+    root.mkdir()
     target = tmp_path / "archive"
     target.mkdir()
     (target / "sentinel").write_text("keep")
     with pytest.raises(BackupRestoreError, match="must not already exist"):
         _backup(root, target)
     assert (target / "sentinel").read_text() == "keep"
+
+
+def test_ppo_manifest_and_exact_content_addressed_generation_round_trip(tmp_path: Path):
+    root = tmp_path / "repo"
+    model_dir = root / "models"
+    model_dir.mkdir(parents=True)
+    model_bytes = b"synthetic PPO artifact bytes"
+    digest = hashlib.sha256(model_bytes).hexdigest()
+    artifact_name = f"ppo_trading_model.{digest}.zip"
+    (model_dir / artifact_name).write_bytes(model_bytes)
+    manifest = {
+        "contract_version": 7,
+        "state_dim": 7,
+        "observation_contract": "dimensionless_ohlc_features_v1",
+        "model_sha256": digest,
+        "artifact_file": artifact_name,
+    }
+    (model_dir / "ppo_trading_model.zip.metadata.json").write_text(json.dumps(manifest))
+    archive = tmp_path / "archive"
+    _backup(root, archive, include_ppo=True)
+    restored = tmp_path / "restored"
+    restore_backup(archive, restored)
+    assert (restored / "models" / artifact_name).read_bytes() == model_bytes
+    assert json.loads(
+        (restored / "models/ppo_trading_model.zip.metadata.json").read_text()
+    ) == manifest

@@ -513,9 +513,14 @@ def restore_backup(
             ppo_manifest = _json_object(ppo_manifest_path, "restored PPO manifest")
             digest = ppo_manifest.get("model_sha256")
             artifact_name = ppo_manifest.get("artifact_file")
-            if not isinstance(digest, str) or not _SHA256.fullmatch(digest) \
-                    or not isinstance(artifact_name, str) or Path(artifact_name).name != artifact_name
-                    or "/" in artifact_name or chr(92) in artifact_name:
+            if (
+                not isinstance(digest, str)
+                or not _SHA256.fullmatch(digest)
+                or not isinstance(artifact_name, str)
+                or Path(artifact_name).name != artifact_name
+                or "/" in artifact_name
+                or chr(92) in artifact_name
+            ):
                 raise BackupRestoreError("restored PPO manifest reference is invalid")
             if (type(ppo_manifest.get("contract_version")) is not int
                     or ppo_manifest.get("contract_version") != 7

@@ -185,14 +185,21 @@ def _copy_file(source: Path, target: Path) -> None:
 
 def _sqlite_backup(source: Path, target: Path) -> None:
     target.parent.mkdir(parents=True, exist_ok=True)
+    source_connection = target_connection = None
     try:
-        with sqlite3.connect(source.as_uri() + "?mode=ro", uri=True) as src:
-            with sqlite3.connect(target) as dst:
-                src.backup(dst)
+        source_connection = sqlite3.connect(source.as_uri() + "?mode=ro", uri=True)
+        target_connection = sqlite3.connect(target)
+        source_connection.backup(target_connection)
+        target_connection.commit()
         _sqlite_validate(target)
     except (sqlite3.Error, OSError) as exc:
         target.unlink(missing_ok=True)
         raise BackupRestoreError("SQLite online backup failed") from exc
+    finally:
+        if source_connection is not None:
+            source_connection.close()
+        if target_connection is not None:
+            target_connection.close()
 
 
 def _entry(role: str, relpath: str, source: Path | None, target: Path | None,
@@ -312,6 +319,15 @@ def backup_state(
             if (not isinstance(artifact_name, str) or Path(artifact_name).name != artifact_name
                     or artifact_name in ("", ".", "..")):
                 raise BackupRestoreError("PPO manifest artifact_file is unsafe")
+            if (type(ppo_manifest.get("contract_version")) is not int
+                    or ppo_manifest.get("contract_version") != 7
+                    or ppo_manifest.get("observation_contract") != "dimensionless_ohlc_features_v1"
+                    or type(ppo_manifest.get("state_dim")) is not int
+                    or ppo_manifest["state_dim"] <= 0):
+                raise BackupRestoreError("PPO manifest contract fields are unsupported")
+            expected_name = f"{ppo_base.stem}.{digest}{ppo_base.suffix}"
+            if artifact_name != expected_name:
+                raise BackupRestoreError("PPO artifact filename does not match its content digest")
             artifact_source = ppo_base.parent / artifact_name
             _assert_no_symlink_components(artifact_source, root)
             if not _regular_file(artifact_source) or _sha256(artifact_source) != digest:
@@ -460,6 +476,15 @@ def restore_backup(
             if not isinstance(digest, str) or not _SHA256.fullmatch(digest) \
                     or not isinstance(artifact_name, str) or Path(artifact_name).name != artifact_name:
                 raise BackupRestoreError("restored PPO manifest reference is invalid")
+            if (type(ppo_manifest.get("contract_version")) is not int
+                    or ppo_manifest.get("contract_version") != 7
+                    or ppo_manifest.get("observation_contract") != "dimensionless_ohlc_features_v1"
+                    or type(ppo_manifest.get("state_dim")) is not int
+                    or ppo_manifest["state_dim"] <= 0):
+                raise BackupRestoreError("restored PPO manifest contract fields are unsupported")
+            expected_name = f"ppo_trading_model.{digest}.zip"
+            if artifact_name != expected_name:
+                raise BackupRestoreError("restored PPO artifact filename does not match its digest")
             artifact = staging / "models" / artifact_name
             if not artifact.is_file() or _sha256(artifact) != digest:
                 raise BackupRestoreError("restored PPO generation does not match manifest digest")

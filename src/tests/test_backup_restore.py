@@ -24,6 +24,8 @@ def _broker_state(version: int = 2) -> dict:
         "unknown_nested_field": {"preserve": [1, {"x": True}]},
     }
     if version == 2:
+        state["state_revision"] = 5
+        state["corporate_action_reconciliation"] = {"CA-1": {"status": "pending"}}
         state["opg_batches"] = {"batch-1": {"status": "unresolved"}}
     return state
 

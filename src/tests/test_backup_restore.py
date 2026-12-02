@@ -212,7 +212,7 @@ def test_ppo_manifest_and_exact_content_addressed_generation_round_trip(tmp_path
     model_dir.mkdir(parents=True)
     model_bytes = b"synthetic PPO artifact bytes"
     digest = hashlib.sha256(model_bytes).hexdigest()
-    artifact_name = f"ppo_trading_model.{digest}.zip"
+    artifact_name = f"custom_policy.{digest}.zip"
     (model_dir / artifact_name).write_bytes(model_bytes)
     manifest = {
         "contract_version": 7,
@@ -221,14 +221,14 @@ def test_ppo_manifest_and_exact_content_addressed_generation_round_trip(tmp_path
         "model_sha256": digest,
         "artifact_file": artifact_name,
     }
-    (model_dir / "ppo_trading_model.zip.metadata.json").write_text(json.dumps(manifest))
+    (model_dir / "custom_policy.zip.metadata.json").write_text(json.dumps(manifest))
     archive = tmp_path / "archive"
-    _backup(root, archive, include_ppo=True)
+    _backup(root, archive, include_ppo=True, model_path="models/custom_policy.zip")
     restored = tmp_path / "restored"
     restore_backup(archive, restored)
     assert (restored / "models" / artifact_name).read_bytes() == model_bytes
     assert json.loads(
-        (restored / "models/ppo_trading_model.zip.metadata.json").read_text()
+        (restored / "models/custom_policy.zip.metadata.json").read_text()
     ) == manifest
 
 

@@ -152,7 +152,12 @@ def _process_listing() -> list[str]:
 
 
 def _check_quiescence(process_listing: Callable[[], list[str]] | None) -> None:
-    lines = (process_listing or _process_listing)()
+    try:
+        lines = (process_listing or _process_listing)()
+    except BackupRestoreError:
+        raise
+    except Exception as exc:
+        raise BackupRestoreError("unable to enumerate processes; refusing backup") from exc
     if not isinstance(lines, list) or not all(isinstance(line, str) for line in lines):
         raise BackupRestoreError("process enumeration returned invalid data")
     for line in lines:
@@ -160,7 +165,6 @@ def _check_quiescence(process_listing: Callable[[], list[str]] | None) -> None:
         if any(re.search(rf"(?<![a-z0-9_]){re.escape(name)}(?![a-z0-9_])", lowered)
                for name in KNOWN_WRITERS):
             raise BackupRestoreError("known STMAA writer process detected; refusing backup")
-
 
 def _copy_file(source: Path, target: Path) -> None:
     target.parent.mkdir(parents=True, exist_ok=True)

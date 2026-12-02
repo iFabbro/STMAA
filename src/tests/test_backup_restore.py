@@ -62,11 +62,16 @@ def _make_sqlite(path: Path) -> None:
 
 
 def _backup(root: Path, target: Path, **kwargs):
+    environ = {"STMAA_BROKER_STATE_FILE": str(
+        root / "logs" / "execution" / "broker_state.json"
+    )}
+    environ.update(kwargs.pop("environ", {}))
     return backup_state(
         root,
         target,
         quiescence_attested=True,
         process_listing=lambda: [],
+        environ=environ,
         **kwargs,
     )
 

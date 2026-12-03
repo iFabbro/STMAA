@@ -1,16 +1,16 @@
 # STMAA — AI Handoff & Continuity
 
-**Aggiornato:** 3 dicembre 2026 — post-merge PR #433  
+**Aggiornato:** 3 dicembre 2026 — post-merge PR #435  
 **Repository:** `iFabbro/STMAA`  
-**Baseline main dopo PR #433:** `1cd852b248c2a0ba9babc90500f5c0ef82e0f639`  
-**Ultima PR merged:** [#433 — P3.2 Application Update & Rollback](https://github.com/iFabbro/STMAA/pull/433)  
+**Baseline main dopo PR #435:** `8f9c232b0e52cbcdb7067d66773d706e00554295`  
+**Ultima PR merged:** [#435 — SQLite commit lock contention rollback](https://github.com/iFabbro/STMAA/pull/435)  
 **Roadmap corrente:** [ROADMAP.md](../ROADMAP.md)
 
 ## 1. Stato corrente
 
 - P1 — PPO distribution/load da clone pulito: **PASS**, evidenza in `docs/STMAA_CHECKPOINT_2026-12-01.md`.
 - P2 — First-run onboarding: **CLOSED — PASS WITH RESIDUAL RISKS**, registrato dalla PR #426.
-- P3 — Affidabilità operativa: **ACTIVE — P3.2 CLOSED; NEXT TASK APPROVED: P3.3**.
+- P3 — Affidabilità operativa: **ACTIVE — P3.1, P3.2 e P3.3 CLOSED; NEXT TASK APPROVED: P3.4**. P3.3 è **PASS WITH RESIDUAL RISKS**; matrice e limiti sono nella Roadmap corrente.
 - P4 — Validazione Paper controllata: non iniziata.
 - P5 — Ricerca quantitativa PPO: congelata; nessun training/tuning/retraining.
 
@@ -60,32 +60,21 @@ Limiti: nessuna installazione dipendenze e nessun update/rollback sul checkout r
 
 **Esito P3.2:** PASS limitato alla procedura documentata e dimostrazione Git in clone isolato; non estendere il risultato a dipendenze o runtime reale.
 
-### P3.3 — Recovery e failure handling già implementati — NEXT TASK APPROVED
+### P3.3 — Recovery e failure handling già implementati — CLOSED — PASS WITH RESIDUAL RISKS
 
-**Obiettivo:** consolidare le evidenze di fail-closed/recovery già presenti, riutilizzando i test esistenti e individuando solo gap effettivi nelle condizioni P3 già approvate.
+La matrice P3.3 è completa per i cinque scenari approvati. Nessun gap bloccante resta nel perimetro mock/offline/read-only. La Roadmap contiene la matrice dettagliata e i limiti.
 
-Scenari inclusi:
-- modello assente/corrotto e manifest non valido;
-- dati assenti/stale e timeout market-data;
-- submission broker ambigua, partial fill e riconciliazione dopo restart;
-- process lock, process identity e recovery delle run orfane;
-- stop sticky e persistenza delle evidenze.
+Evidenze principali:
+- Modello/manifest: `src/tests/test_ppo_agent.py` e `src/tests/test_ppo_artifact_distribution.py`.
+- Dati stale/mancanti e timeout: `tests/test_alpaca_feed_retry.py`, `src/tests/test_broker_executor.py`, `src/tests/test_combined_risk_failure_scenarios.py`, `tests/test_paper_soak_production_provider.py`.
+- Submission ambigua, partial fill e restart reconciliation: `src/tests/test_restart_order_reconciliation.py`, `src/tests/test_broker_executor.py`; nessuna fault injection contro Alpaca reale.
+- Process identity/orphan recovery: `src/tests/test_run_lifecycle.py`, `tests/test_paper_soak_restart_recovery.py`.
+- SQLite contention: PR [#435](https://github.com/iFabbro/STMAA/pull/435), merge `8f9c232b0e52cbcdb7067d66773d706e00554295`; test `test_db_connection_rolls_back_on_commit_lock_contention` su DB temporaneo. Quattro workflow CI sul PR head `bb8bb608b258b9327877659a76a407ffc1e69397` tutti `success`. Nessun pytest locale eseguito in questa verifica.
+- Stop sticky/evidence persistence: `tests/test_paper_soak_stop_controller.py` e `tests/test_paper_soak_restart_recovery.py`; latch sticky e restore dal log coperti. Se la persistenza fallisce, il latch resta in memoria; la durabilità attraverso un successivo riavvio non è dimostrata.
 
-Metodo:
-- costruire la matrice scenario → comportamento fail-closed → test/evidenza → risultato;
-- riutilizzare test/evidenze validi; aggiungere test solo se un gap in una condizione approvata è dimostrato;
-- non ripetere intere suite per codice non modificato;
-- mock/offline/read-only, senza broker mutation.
+Limiti residui: fault injection broker reale e persistenza dello stop attraverso un riavvio con DB indisponibile sono **NOT TESTED**. Non bloccano P3.3 nel perimetro approvato. Il runbook operativo unificato resta P3.4.
 
-Vincoli:
-- nessun Live Trading, ordine o broker mutation;
-- nessuna modifica a `.env`, config protette, caps, modelli, runtime, DB o holdout;
-- nessuna attivazione holdout, PPO training/tuning/retraining, refactor generale o espansione multi-host/cloud;
-- modifiche eventuali solo su branch dedicato e PR; mai edit diretto su `main`.
-
-**Criterio di uscita P3.3:** matrice completa per gli scenari sopra, supportata da test/evidenze esistenti o da test mirati strettamente necessari; gap e condizioni NOT TESTED espliciti; nessuna broker mutation.
-
-**Prossima azione unica:** iniziare P3.3 con una ricognizione mirata dei test e delle evidenze già presenti per questi scenari; produrre la matrice senza rieseguire suite valide.
+**Prossimo task approvato:** P3.4 — Incident runbook. La chiusura P3.3 non chiude l'intera fase P3.
 
 ## 4. Evidenze da riutilizzare — non ripetere senza trigger
 
@@ -93,7 +82,7 @@ Vincoli:
 - P2: First-Run, Doctor 12/12, Paper preflight 5/5 e limiti documentati in PR #426 e checkpoint 1 dicembre.
 - PPO artifact: hash, manifest, contenuto verificato, lock, salvataggio atomico e rollback coperti da `src/tests/test_ppo_agent.py` e `src/tests/test_ppo_artifact_distribution.py`.
 - Broker: unresolved submission, riconciliazione per client order ID, idempotenza e persistenza atomica coperti dai test execution/restart.
-- SQLite/process: process identity, orphan recovery, transazioni e stop sticky coperti dai test logger/soak.
+- SQLite/process: process identity, orphan recovery, transazioni e stop sticky coperti dai test logger/soak; contesa SQLite su commit coperta dalla regressione PR #435 e dai quattro workflow CI verdi.
 - Feed: retry limitati, deadline, dati mancanti/stale e quote non valide coperti dai test feed/freshness.
 
 La Roadmap registra due run A07 distinti: il report storico `6c538292-6ddf-497c-be8f-1a929b3f1911` fallì dopo circa 29h21; il run successivo `8b6f062e-472f-4e3b-88d9-b692763c61a5` raggiunse 48 ore ma il report automatico rimase INCOMPLETE per coverage. Non ripetere il soak automaticamente e non sovrascrivere il report storico.

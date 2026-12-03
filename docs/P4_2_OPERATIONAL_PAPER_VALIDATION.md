@@ -40,16 +40,23 @@ P4.1 resta una prova distinta: ha verificato il percorso Shadow read-only e l'in
 
 ## 4. Preparazione tecnica — senza esecuzione
 
-Prima di chiedere l'autorizzazione operativa, identificare nel repository e documentare:
+La preparazione tecnica ha individuato che i precedenti smoke script (`scripts/alpaca_paper_e2e_smoke.py` e `scripts/alpaca_paper_btc_e2e_smoke.py`) inviano direttamente richieste SDK e non costituiscono il percorso P4.2 preferito: non usano la persistenza preventiva dell'intent del normale DAY executor.
 
-1. il comando effettivo e l'entry point supportato per il singolo ordine;
-2. il percorso di codice che costruisce e persiste l'intent;
-3. i controlli effettivi di account, simbolo, lato, quantità/notional e cap;
-4. il meccanismo di client order ID/idempotenza e la gestione delle risposte ambigue;
-5. il comando o percorso read-only per verificare ordini, posizioni e stato locale;
-6. l'eventuale comando di cancellazione e le sue protezioni.
+È in review nella PR [#442](https://github.com/iFabbro/STMAA/pull/442) un entry point dedicato:
 
-La preparazione è solo ispezione di codice, documentazione e test già esistenti. Non eseguire comandi che contattino il broker, non invocare il percorso di submission e non simulare un ordine reale. Non inventare nomi di comandi: registrare quelli effettivamente presenti e supportati. Se il percorso non consente di limitare l'operazione a un singolo ordine, fermarsi e classificare il gate come BLOCKED.
+```bash
+python scripts/stmaa_paper_single_buy.py --symbol AAPL --notional-usd 10.00
+```
+
+- Senza `--execute-paper-order`, il comando esegue soltanto il preflight Paper read-only e stampa il piano.
+- L'invio richiede il flag `--execute-paper-order` e resta subordinato all'autorizzazione specifica dell'utente.
+- Perimetro iniziale: un solo BUY LIMIT DAY, simbolo tra quelli supportati, notional massimo USD 10.
+- Il percorso chiama `BrokerExecutor.execute_single_buy()` e il normale motore DAY: Paper identity guard, pre-submit intent persistito, client order ID, riconciliazione senza retry, quote fresca, risk engine e cap aggregato.
+- Le altre posizioni vengono mantenute e continuano a concorrere al calcolo dell'esposizione; gli ordini broker già aperti bloccano il percorso.
+- Nessun SELL, cancel, replace, close, trading loop o secondo ordine è supportato da questo entry point.
+- Dopo la submission, la verifica finale resta read-only tramite `scripts/alpaca_paper_state_readonly_reconcile.py`; il comando non cancella né ripete l'ordine.
+
+La PR non è ancora merged e i controlli CI sono in corso. Il comando non è stato eseguito: nessuna chiamata broker o submission è stata effettuata durante lo sviluppo. Se la PR non supera i controlli o il percorso non è coerente con i criteri P4.2, la submission resta BLOCKED.
 
 ## 5. Gate di autorizzazione esplicita
 

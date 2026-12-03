@@ -197,6 +197,61 @@ class RiskEngine:
         return allowed if target_notional >= 0 else -allowed, None
 
 
+def _single_order_target_notional(current_notional: float, requested_notional: float) -> float:
+    """Return a bounded one-order BUY target without changing other holdings."""
+    try:
+        current = Decimal(str(current_notional))
+        requested = Decimal(str(requested_notional))
+    except (InvalidOperation, TypeError, ValueError) as exc:
+        raise ValueError("Single-order notionals must be numeric") from exc
+    if not current.is_finite() or current < 0:
+        raise RuntimeError("Single-order BUY requires a verified non-negative current position")
+    if not requested.is_finite() or requested <= 0:
+        raise ValueError("Single-order notional must be finite and positive")
+    return float(current + requested)
+
+
+def _single_order_execution_tickers(
+    target_tickers: list[str], position_tickers, single_order: dict | None
+) -> list[str]:
+    """Keep the execution loop to one symbol while retaining all position marks."""
+    if single_order is not None:
+        return [single_order["symbol"]]
+    return list(dict.fromkeys([*target_tickers, *position_tickers]))
+
+
+def _resolve_execution_target_notional(
+    ticker: str,
+    target_weight: float,
+    current_notional: float,
+    portfolio_value: float,
+    single_order: dict | None,
+) -> float:
+    if single_order is not None and ticker == single_order["symbol"]:
+        return _single_order_target_notional(
+            current_notional, single_order["notional_usd"]
+        )
+    return portfolio_value * target_weight
+
+
+def _validate_single_order_buy_delta(order_notional: float, requested_notional: float) -> None:
+    """Fail closed if risk sizing would sell or exceed the requested Paper BUY."""
+    try:
+        actual = Decimal(str(order_notional))
+        requested = Decimal(str(requested_notional))
+    except (InvalidOperation, TypeError, ValueError) as exc:
+        raise RuntimeError("Single-order BUY sizing is invalid") from exc
+    if (
+        not actual.is_finite()
+        or not requested.is_finite()
+        or actual < Decimal("-0.00000001")
+        or actual > requested + Decimal("0.00000001")
+    ):
+        raise RuntimeError(
+            "Single-order BUY risk sizing would exceed the request or reduce an existing position"
+        )
+
+
 class BrokerExecutor:
     def __init__(
         self,
@@ -3324,6 +3379,45 @@ class BrokerExecutor:
         with self.execution_lock():
             return self._execute_weights_locked(weights, min_notional)
 
+    def execute_single_buy(
+        self, ticker: str, notional_usd: float, min_notional: float = 1.0
+    ) -> Dict:
+        """Submit at most one bounded Paper BUY through the normal DAY safety path.
+
+        The requested notional is incremental for this symbol only. Other holdings
+        are retained and continue to count toward aggregate risk limits.
+        """
+        self._assert_paper_mutation_allowed()
+        symbol = str(ticker or "").strip().upper()
+        if not symbol:
+            raise ValueError("Single-order ticker must be non-empty")
+        try:
+            requested = Decimal(str(notional_usd))
+        except (InvalidOperation, TypeError, ValueError) as exc:
+            raise ValueError("Single-order notional must be numeric") from exc
+        if (
+            not requested.is_finite()
+            or requested <= 0
+            or requested > Decimal(str(MAX_GROSS_NOTIONAL_USD))
+        ):
+            raise ValueError(
+                f"Single-order notional must be positive and no greater than "
+                f"{MAX_GROSS_NOTIONAL_USD} USD"
+            )
+        weights = PortfolioWeights(
+            weights=np.zeros(1, dtype=float),
+            tickers=[symbol],
+            metadata={
+                "single_order": {
+                    "symbol": symbol,
+                    "side": "buy",
+                    "notional_usd": str(requested),
+                }
+            },
+        )
+        with self.execution_lock():
+            return self._execute_weights_locked(weights, min_notional)
+
     def _execute_weights_locked(
         self, weights: PortfolioWeights, min_notional: float = 1.0
     ) -> Dict:
@@ -3388,6 +3482,31 @@ class BrokerExecutor:
         buying_power = float(account.get("buying_power", 0.0) or 0.0)
         open_orders = self._get_open_orders()
         metadata = getattr(weights, "metadata", None) or {}
+        single_order = metadata.get("single_order")
+        if single_order is not None:
+            if (
+                not isinstance(single_order, dict)
+                or len(weights.tickers) != 1
+                or str(single_order.get("symbol", "")).strip().upper() != weights.tickers[0]
+                or single_order.get("side") != "buy"
+            ):
+                raise RuntimeError("Single-order execution metadata is invalid")
+            try:
+                single_notional = Decimal(str(single_order.get("notional_usd")))
+            except (InvalidOperation, TypeError, ValueError) as exc:
+                raise RuntimeError("Single-order notional is invalid") from exc
+            if (
+                not single_notional.is_finite()
+                or single_notional <= 0
+                or single_notional > Decimal(str(MAX_GROSS_NOTIONAL_USD))
+            ):
+                raise RuntimeError("Single-order notional is outside the permitted range")
+            single_order["symbol"] = weights.tickers[0]
+            single_order["notional_usd"] = str(single_notional)
+            if open_orders:
+                raise RuntimeError(
+                    "Single-order execution requires no pre-existing open broker orders"
+                )
         circuit_breaker_triggered = bool(metadata.get("circuit_breaker_triggered", False))
         liquidation_requested = bool(metadata.get("liquidate_on_circuit_breaker", False))
 
@@ -3553,8 +3672,11 @@ class BrokerExecutor:
             )
         # A missing symbol in the target vector means a zero target, so include
         # existing holdings in the execution universe for explicit rebalancing.
-        execution_tickers = list(dict.fromkeys([*weights.tickers, *positions.keys()]))
-        prices = self._get_prices_from_bars(execution_tickers)
+        price_tickers = list(dict.fromkeys([*weights.tickers, *positions.keys()]))
+        execution_tickers = _single_order_execution_tickers(
+            weights.tickers, positions.keys(), single_order
+        )
+        prices = self._get_prices_from_bars(price_tickers)
 
         # Risk sizing must use broker quantity marked to a recent quote, not the
         # broker's market_value field alone (which can lag the quote or be
@@ -3617,7 +3739,15 @@ class BrokerExecutor:
         portfolio_manager = PortfolioManager(
             max_total_exposure_pct=risk_limits["max_portfolio_exposure"]
         )
-        weights, pm_block = portfolio_manager.allocate(weights, portfolio_value, positions, reserved_notional=reserved_notional)
+        if single_order is not None:
+            # The dedicated one-symbol path applies the same per-position and
+            # aggregate caps below; it must not reinterpret omitted symbols as
+            # zero targets through the portfolio-wide allocator.
+            pm_block = None
+        else:
+            weights, pm_block = portfolio_manager.allocate(
+                weights, portfolio_value, positions, reserved_notional=reserved_notional
+            )
         if pm_block:
             self.logger.warning(f"Portfolio manager block: {pm_block}")
 
@@ -3661,9 +3791,11 @@ class BrokerExecutor:
                 if ticker in open_order_symbols:
                     continue
                 target_weight = float(target_weight_by_ticker.get(ticker, 0.0))
-                target_notional = portfolio_value * target_weight
                 current_notional = float(
                     positions.get(ticker, {}).get("market_value", 0.0) or 0.0
+                )
+                target_notional = _resolve_execution_target_notional(
+                    ticker, target_weight, current_notional, portfolio_value, single_order
                 )
                 bounded_target, symbol_risk_block = risk_engine.allow(
                     ticker,
@@ -3673,6 +3805,10 @@ class BrokerExecutor:
                     reserved_notional=reserved_notional,
                 )
                 if symbol_risk_block:
+                    if single_order is not None:
+                        raise RuntimeError(
+                            f"Single-order BUY blocked by risk engine: {symbol_risk_block}"
+                        )
                     bounded_target = 0.0
                 delta_notional = abs(bounded_target - current_notional)
                 if delta_notional > 1e-8 and delta_notional >= min_notional:
@@ -3700,9 +3836,11 @@ class BrokerExecutor:
                     continue
 
                 # Weights describe desired positions as fractions of account equity.
-                target_notional = portfolio_value * float(target_weight)
                 current_notional = float(
                     positions.get(ticker, {}).get("market_value", 0.0) or 0.0
+                )
+                target_notional = _resolve_execution_target_notional(
+                    ticker, float(target_weight), current_notional, portfolio_value, single_order
                 )
                 bounded_target, symbol_risk_block = risk_engine.allow(
                     ticker,
@@ -3712,6 +3850,10 @@ class BrokerExecutor:
                     reserved_notional=reserved_notional,
                 )
                 if symbol_risk_block:
+                    if single_order is not None:
+                        raise RuntimeError(
+                            f"Single-order BUY blocked by risk engine: {symbol_risk_block}"
+                        )
                     self.logger.warning(
                         "Risk engine block %s: %s; reducing target to flat",
                         ticker,
@@ -3721,6 +3863,10 @@ class BrokerExecutor:
 
                 # Submit only the signed delta needed to reach the bounded target.
                 order_notional = bounded_target - current_notional
+                if single_order is not None:
+                    _validate_single_order_buy_delta(
+                        order_notional, single_order["notional_usd"]
+                    )
                 if order_notional > 0:
                     cover_notional = (
                         min(order_notional, abs(current_notional))

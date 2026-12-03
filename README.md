@@ -795,9 +795,9 @@ Dettagli e matrice dei criteri: [P4.1 — Paper Shadow Pilot result](docs/P4_1_P
 
 **Stato: DEFINITION — NOT EXECUTED.** La definizione, i gate di sicurezza e i criteri di accettazione sono descritti in [P4.2 — Operational Paper Validation](docs/P4_2_OPERATIONAL_PAPER_VALIDATION.md).
 
-La preparazione tecnica prevista è limitata all'ispezione statica dei percorsi e dei comandi già presenti. L'esecuzione di un singolo ordine Paper richiederà un'autorizzazione esplicita separata, con simbolo, lato, tipo, quantità e notional massimo, finestra operativa e gestione di rifiuto, ordine aperto, fill parziale/completo e timeout. L'eventuale cancellazione richiede un permesso distinto.
+La preparazione tecnica ha rilevato che i vecchi smoke script non usano la persistenza preventiva dell'intent del DAY executor. La PR [#442](https://github.com/iFabbro/STMAA/pull/442) introduce un entry point dedicato: [`scripts/stmaa_paper_single_buy.py`](scripts/stmaa_paper_single_buy.py). Il comando predefinito esegue solo preflight read-only; l'invio richiede `--execute-paper-order`, un solo BUY LIMIT DAY e notional massimo USD 10. Non supporta SELL, cancellazione, retry o trading loop.
 
-Questa definizione non autorizza operazioni broker. Nessun ordine è stato inviato, cancellato o modificato; P4.1 resta una prova Shadow read-only e non viene ripetuto.
+La PR è in review e CI è in corso. La definizione P4.2 non autorizza operazioni broker: l'eventuale submission richiede ancora un'autorizzazione esplicita separata con simbolo, importo e finestra operativa. P4.1 resta PASS e non viene ripetuto.
 
 ---
 

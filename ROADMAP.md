@@ -1,9 +1,9 @@
 # STMAA — Roadmap operativa
 
-**Versione:** 3.8 — definizione P4.2  
+**Versione:** 3.9 — preparazione tecnica P4.2 completata  
 **Repository:** `iFabbro/STMAA`  
-**Baseline documentale:** main dopo PR #440 — `c43c81235d4bebb51776af2f527b47781b5ad4b6`  
-**Ultime PR merged rilevanti:** [#439 — P4.1 closeout](https://github.com/iFabbro/STMAA/pull/439), [#440 — A04 matched-exposure gap record](https://github.com/iFabbro/STMAA/pull/440)  
+**Baseline documentale:** main dopo PR #444 — `bf335790dc31247ca66c4436c966c399195d1c16`  
+**Ultime PR merged rilevanti:** [#441 — P4.2 definition](https://github.com/iFabbro/STMAA/pull/441), [#442 — one-shot Paper BUY](https://github.com/iFabbro/STMAA/pull/442), [#443 — configured universe guard](https://github.com/iFabbro/STMAA/pull/443), [#444 — real-time IEX execution quotes](https://github.com/iFabbro/STMAA/pull/444)  
 **Documentazione tecnica primaria:** [README.md](README.md)  
 **Handoff corrente:** [docs/STMAA_AI_HANDOFF_2026-12-02.md](docs/STMAA_AI_HANDOFF_2026-12-02.md)
 
@@ -34,7 +34,7 @@ La PR #426 è documentale: registra la chiusura di P2 sulla base delle prove rac
 | P1 — Distribuzione e caricamento PPO | **CLOSED — PASS** | Checkpoint 1 dicembre: installazione da clone pulito, SHA-256 verificato, vero `PPOAgent.load()` / `stable_baselines3.PPO.load()`, validazione e inferenza deterministica. |
 | P2 — First-run onboarding | **CLOSED — PASS WITH RESIDUAL RISKS** | PR #426; wizard, Doctor 12/12 e Paper preflight 5/5. Residui espliciti nel checkpoint: wizard isolato in root temporanea perché il clone conteneva già `.env`; nessun feed test indipendente dichiarato. |
 | P3 — Affidabilità operativa | **CLOSED — P3.1–P3.4 COMPLETE** | P3.4 runbook documentale merged tramite PR #437; limiti e rischi residui espliciti sotto. Nessuna validazione Paper implicata. |
-| P4 — Validazione Paper controllata | **ACTIVE — P4.1 PASS; P4.2 DEFINITION** | P4.1 Shadow read-only PASS. Definizione P4.2 documentata; preparazione tecnica, autorizzazione ed esecuzione non ancora svolte. |
+| P4 — Validazione Paper controllata | **ACTIVE — P4.1 PASS; P4.2 TECHNICAL PREPARATION COMPLETE — AUTHORIZATION PENDING** | Entry point one-shot e percorso di riconciliazione read-only presenti su main; PR #442–#444 integrate. Nessuna submission P4.2 eseguita o autorizzata. |
 | P5 — Ricerca quantitativa PPO | DEFERRED / FROZEN | Nessun training, tuning o retraining. Serve una decisione quantitativa motivata sulla base del protocollo e delle evidenze A04. |
 
 P1 e P2 non devono essere riaperti né ripetuti senza una regressione, una modifica pertinente o evidenza che invalidi i risultati esistenti.
@@ -229,17 +229,29 @@ Queste PR non autorizzano workstream paralleli. La loro chiusura o eventuale agg
 - La protezione GitHub di `main` risulta disabilitata e non risultano ruleset: il processo PR-only resta quindi una regola operativa da rispettare, non un vincolo attualmente imposto dalle branch rules.
 - Il merge richiede i controlli CI applicabili e l'autorizzazione prevista; non dichiarare un test, CI, merge o retest senza evidenza osservata.
 
-**Prossima azione unica:** completare la review della documentazione P4.1 nella PR dedicata e verificare i controlli CI richiesti. P4.1 è PASS. Nessun rerun è necessario sulla base delle evidenze raccolte.
+**Prossima azione unica:** completare il gate di autorizzazione specifica per P4.2. La preparazione tecnica è completata; non eseguire preflight broker o submission finché l'autorizzazione non definisce simbolo, lato, tipo ordine, notional/quantità massimi, finestra e permessi separati per eventuale cancellazione. P4.1 resta PASS e non va ripetuto.
 
 
 ## P4.2 — Operational Paper Validation
 
-**Stato:** DEFINITION — NOT EXECUTED.
+**Stato:** TECHNICAL PREPARATION COMPLETE — AUTHORIZATION PENDING; NOT EXECUTED.
 
-La definizione operativa è proposta in `docs/P4_2_OPERATIONAL_PAPER_VALIDATION.md`. Il documento separa:
-- preparazione tecnica statica per identificare esclusivamente il percorso e i comandi già esistenti;
-- gate di autorizzazione esplicita con simbolo, lato, tipo ordine, quantità/notional massimo, finestra e gestione dei possibili esiti;
-- esecuzione futura limitata a preflight, una singola submission Paper, eventuale cancellazione separatamente autorizzata e riconciliazione read-only;
-- criteri G1–G7, gestione fail-closed e report finale.
+La definizione e i gate restano in `docs/P4_2_OPERATIONAL_PAPER_VALIDATION.md`. P4.2 non valuta redditività, qualità predittiva PPO, performance OOS o idoneità al Live Trading. Non autorizza Live Trading, training/tuning/retraining, modifiche ai limiti di rischio o una campagna multi-ordine.
 
-**Nessuna attività broker è stata eseguita o autorizzata dalla sola definizione.** P4.1 non viene ripetuto. P4.2 non è PASS e non può iniziare la submission prima dell'autorizzazione specifica. Nessun Live Trading, training/tuning PPO o modifica a configurazione, cap, modello, runtime o holdout.
+### Preparazione tecnica completata — 3 dicembre 2026
+
+Le PR [#441](https://github.com/iFabbro/STMAA/pull/441), [#442](https://github.com/iFabbro/STMAA/pull/442), [#443](https://github.com/iFabbro/STMAA/pull/443) e [#444](https://github.com/iFabbro/STMAA/pull/444) risultano integrate in `main`.
+
+- `scripts/stmaa_paper_single_buy.py`: entry point P4.2; default dry-run con preflight read-only; submission solo con `--execute-paper-order`; un solo BUY LIMIT DAY, simbolo supportato, notional massimo USD 10.
+- `BrokerExecutor.execute_single_buy()`: usa il normale percorso DAY, execution lock, Paper mutation guard, intent persistito e controlli di rischio esistenti; ordini aperti preesistenti e submission non risolte bloccano il percorso.
+- PR #443: passa al broker executor l'universo ticker validato dalla configurazione effettiva, senza indebolire il gate corporate-action.
+- PR #444: mantiene `delayed_sip` per il monitoraggio e usa quote IEX real-time per execution risk marks e limit-price inputs. Le soglie esistenti di freshness (300 s), tolleranza timestamp futuro (30 s) e spread restano invariate; quote IEX assente, invalida o non sufficientemente fresca = esecuzione bloccata.
+- `scripts/alpaca_paper_state_readonly_reconcile.py`: percorso separato di riconciliazione read-only; non invia, cancella, sostituisce o chiude ordini e non modifica il file di stato.
+
+La review statica dei percorsi e dei file su `main` è stata completata. Il CLI non è stato eseguito in questa preparazione; nessuna chiamata broker, submission, cancellazione o mutazione è stata effettuata. Le PR non modificano cap, sizing, soglie di rischio, configurazione protetta, modello, runtime o holdout.
+
+### Gate successivo
+
+La fase di esecuzione resta bloccata fino a un'autorizzazione specifica che definisca almeno account Paper, simbolo, lato BUY, tipo LIMIT DAY, notional/quantità massimi, finestra temporale e permesso esplicito di submission. La cancellazione deve essere autorizzata separatamente; in assenza di tale permesso non verrà eseguita. Nessun retry, replace, close, liquidazione o ordine compensativo è consentito.
+
+**Nessuna attività broker è autorizzata dal solo completamento della preparazione tecnica.** P4.1 non viene ripetuto; P5 resta congelata.

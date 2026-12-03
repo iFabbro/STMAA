@@ -1,9 +1,9 @@
 # STMAA — AI Handoff & Continuity
 
-**Aggiornato:** 3 dicembre 2026 — registrazione esito P4.1  
+**Aggiornato:** 3 dicembre 2026 — preparazione tecnica P4.2 completata  
 **Repository:** `iFabbro/STMAA`  
-**Baseline main dopo PR #438:** `b347889f2e2530a8f4d6eec474322af1d19911c1`  
-**Ultima PR merged:** [#438 — rebaseline continuità P3.4](https://github.com/iFabbro/STMAA/pull/438)  
+**Baseline main dopo PR #444:** `bf335790dc31247ca66c4436c966c399195d1c16`  
+**Ultima PR merged:** [#444 — real-time IEX execution quotes](https://github.com/iFabbro/STMAA/pull/444)  
 **Roadmap corrente:** [ROADMAP.md](../ROADMAP.md)
 
 ## 1. Stato corrente
@@ -11,7 +11,7 @@
 - P1 — PPO distribution/load da clone pulito: **PASS**, evidenza in `docs/STMAA_CHECKPOINT_2026-12-01.md`.
 - P2 — First-run onboarding: **CLOSED — PASS WITH RESIDUAL RISKS**, registrato dalla PR #426.
 - P3 — Affidabilità operativa: **CLOSED — P3.1–P3.4 COMPLETE** nei rispettivi perimetri documentati. P3.4 è stato integrato tramite PR #437; i limiti e i rischi residui restano espliciti nella Roadmap e nel runbook. La chiusura P3 non equivale a validazione Paper o autorizzazione broker.
-- P4 — Validazione Paper controllata: **ACTIVE — P4.1 PASS**. Il pilot read-only autorizzato del 3 dicembre è terminato regolarmente, con tutti i controlli operativi superati. I timestamp persistiti differiscono di 0,567281 s dal limite nominale di 7.200 s; scarto sub-secondo senza impatto sull'esito funzionale.
+- P4 — Validazione Paper controllata: **ACTIVE — P4.1 PASS; P4.2 TECHNICAL PREPARATION COMPLETE — AUTHORIZATION PENDING**. Il pilot read-only P4.1 è concluso; l'entry point P4.2 e il percorso di riconciliazione sono presenti su main. Nessuna submission P4.2 è stata eseguita o autorizzata.
 - P5 — Ricerca quantitativa PPO: congelata; nessun training/tuning/retraining.
 
 ### P4.1 — Paper Shadow Pilot (3 dicembre 2026)
@@ -82,7 +82,7 @@ Evidenze principali:
 
 Limiti residui: fault injection broker reale e persistenza dello stop attraverso un riavvio con DB indisponibile sono **NOT TESTED**. Non bloccano P3.3 nel perimetro approvato. Il runbook operativo unificato resta P3.4.
 
-**Task corrente:** P3.4 — Incident Runbook, in lavorazione. La chiusura P3.3 non chiude l'intera fase P3.
+**Stato P3:** P3.1–P3.4 chiusi nei rispettivi perimetri documentati. Il task corrente è P4.2 — Operational Paper Validation; la preparazione tecnica è completata, ma l'autorizzazione e l'esecuzione restano pendenti.
 
 ### P3.4 — Incident Runbook — CLOSED
 
@@ -135,8 +135,24 @@ GitHub riporta `main.protected=false` e nessun ruleset: rispettare comunque il p
 
 ## 7. Continuità
 
-Usare `ROADMAP.md` versione 3.7 come riferimento operativo del prodotto e questo handoff per la continuità. Il baseline GitHub di riferimento è il merge commit PR #438 `b347889f2e2530a8f4d6eec474322af1d19911c1`.
+Usare `ROADMAP.md` versione 3.9 come riferimento operativo del prodotto e questo handoff per la continuità. Il baseline GitHub di riferimento è il merge commit PR #444 `bf335790dc31247ca66c4436c966c399195d1c16`.
 
-**Stato corrente P4:** P4.1 — Paper Shadow Pilot è **PASS**. Evidenze e scarto temporale sub-secondo sono documentati; non è necessario ripetere il pilot. Qualsiasi nuovo test Paper richiede una nuova autorizzazione esplicita. Restano vietati broker mutations, Live Trading e holdout activation.
+**Stato corrente P4:** P4.1 — Paper Shadow Pilot è **PASS** e non va ripetuto. P4.2 — Operational Paper Validation ha completato la preparazione tecnica; la submission resta `NOT EXECUTED` e richiede un'autorizzazione specifica, circoscritta e separata. Nessun Live Trading, broker mutation, retry, cancellazione implicita o holdout activation.
 
 Questo aggiornamento è documentale: non sono stati eseguiti nuovi test locali o controlli runtime. I dati P4.1 derivano dal monitor finale e dalla verifica read-only SQLite forniti per il run.
+
+
+## 8. P4.2 — preparazione tecnica completata (3 dicembre 2026)
+
+Le PR [#441](https://github.com/iFabbro/STMAA/pull/441), [#442](https://github.com/iFabbro/STMAA/pull/442), [#443](https://github.com/iFabbro/STMAA/pull/443) e [#444](https://github.com/iFabbro/STMAA/pull/444) risultano integrate in `main`.
+
+- Entry point: `scripts/stmaa_paper_single_buy.py`; default dry-run/preflight read-only; submission solo con `--execute-paper-order`.
+- Limiti: un BUY LIMIT DAY, simbolo supportato, notional massimo USD 10; nessun SELL, cancel, replace, close, retry o trading loop.
+- PR #443 passa l'universo ticker validato al broker executor.
+- PR #444 usa IEX real-time per execution risk marks e limit-price inputs; `delayed_sip` resta feed di monitoraggio. I gate di freshness/spread non sono stati allentati; quote IEX non valida/fresca = fail-closed.
+- Riconciliazione: `scripts/alpaca_paper_state_readonly_reconcile.py`, read-only e senza scritture sullo stato persistito.
+- Review statica effettuata sui file GitHub `main`; nessuna esecuzione del CLI, chiamata broker, submission, cancel o mutazione durante la preparazione.
+
+**Prossimo gate:** autorizzazione ordine-specifica per account Alpaca Paper, simbolo, lato BUY, tipo LIMIT DAY, notional/quantità massimi, finestra temporale e permesso esplicito di submission. Eventuale cancellazione richiede permesso separato. In assenza di autorizzazione, nessun preflight broker o invio.
+
+**Provenienza:** PR #442–#444 risultano chiuse come merged dalla ricerca GitHub; per PR #444 il merge commit verificato è `bf335790dc31247ca66c4436c966c399195d1c16`. La review del codice è statica tramite GitHub; non è un test Paper end-to-end.

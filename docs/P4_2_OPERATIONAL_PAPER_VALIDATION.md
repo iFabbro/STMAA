@@ -1,6 +1,6 @@
 # P4.2 — Operational Paper Validation
 
-**Stato:** DEFINITION — NOT EXECUTED  
+**Stato:** TECHNICAL PREPARATION COMPLETE — AUTHORIZATION PENDING; NOT EXECUTED  
 **Data definizione:** 3 dicembre 2026  
 **Repository:** `iFabbro/STMAA`  
 **Fase precedente:** P4.1 — Paper Shadow Pilot, PASS  
@@ -38,25 +38,18 @@ P4.1 resta una prova distinta: ha verificato il percorso Shadow read-only e l'in
 | S5 | Riconciliazione finale | Rileggere ordine, posizioni, account ed evidenza locale; correlare gli identificativi e verificare che non restino stati ambigui o ordini aperti non previsti. | Read-only. |
 | S6 | Esito ambiguo | In caso di timeout o risposta incerta, non ripetere la submission. Interrompere il flusso e riconciliare in sola lettura; se l'esito resta incerto, classificare BLOCKED. | Nessun retry o intervento correttivo automatico. |
 
-## 4. Preparazione tecnica — senza esecuzione
+## 4. Preparazione tecnica — completata senza esecuzione
 
-La preparazione tecnica ha individuato che i precedenti smoke script (`scripts/alpaca_paper_e2e_smoke.py` e `scripts/alpaca_paper_btc_e2e_smoke.py`) inviano direttamente richieste SDK e non costituiscono il percorso P4.2 preferito: non usano la persistenza preventiva dell'intent del normale DAY executor.
+Le PR [#442](https://github.com/iFabbro/STMAA/pull/442), [#443](https://github.com/iFabbro/STMAA/pull/443) e [#444](https://github.com/iFabbro/STMAA/pull/444) sono integrate in `main`; la definizione P4.2 era stata registrata con PR [#441](https://github.com/iFabbro/STMAA/pull/441).
 
-È in review nella PR [#442](https://github.com/iFabbro/STMAA/pull/442) un entry point dedicato:
+- `scripts/stmaa_paper_single_buy.py` è l'entry point dedicato. Il default esegue preflight Paper read-only e stampa il piano; l'invio richiede `--execute-paper-order`.
+- Il perimetro del CLI è un solo BUY LIMIT DAY, un simbolo supportato e notional massimo USD 10. Non supporta SELL, cancel, replace, close, retry o trading loop.
+- Il CLI carica l'universo ticker validato dalla configurazione effettiva e lo passa a `BrokerExecutor`, preservando il controllo corporate-action (PR #443).
+- `BrokerExecutor.execute_single_buy()` passa dal normale percorso DAY, con Paper mutation guard, lock, intent persistito prima della submission, controlli di rischio esistenti e blocco su ordini aperti o submission irrisolte.
+- PR #444 mantiene `delayed_sip` per il monitoraggio e seleziona quote IEX real-time per execution risk marks e limit-price inputs. Restano invariati freshness 300 s, tolleranza timestamp futuro 30 s e spread gates. Quote IEX assente, invalida o non sufficientemente fresca comporta blocco.
+- Dopo l'eventuale submission, `scripts/alpaca_paper_state_readonly_reconcile.py` fornisce la riconciliazione read-only. Non invia/cancella/sostituisce/chiude ordini e non modifica lo stato locale persistito.
 
-```bash
-python scripts/stmaa_paper_single_buy.py --symbol AAPL --notional-usd 10.00
-```
-
-- Senza `--execute-paper-order`, il comando esegue soltanto il preflight Paper read-only e stampa il piano.
-- L'invio richiede il flag `--execute-paper-order` e resta subordinato all'autorizzazione specifica dell'utente.
-- Perimetro iniziale: un solo BUY LIMIT DAY, simbolo tra quelli supportati, notional massimo USD 10.
-- Il percorso chiama `BrokerExecutor.execute_single_buy()` e il normale motore DAY: Paper identity guard, pre-submit intent persistito, client order ID, riconciliazione senza retry, quote fresca, risk engine e cap aggregato.
-- Le altre posizioni vengono mantenute e continuano a concorrere al calcolo dell'esposizione; gli ordini broker già aperti bloccano il percorso.
-- Nessun SELL, cancel, replace, close, trading loop o secondo ordine è supportato da questo entry point.
-- Dopo la submission, la verifica finale resta read-only tramite `scripts/alpaca_paper_state_readonly_reconcile.py`; il comando non cancella né ripete l'ordine.
-
-La PR non è ancora merged e i controlli CI sono in corso. Il comando non è stato eseguito: nessuna chiamata broker o submission è stata effettuata durante lo sviluppo. Se la PR non supera i controlli o il percorso non è coerente con i criteri P4.2, la submission resta BLOCKED.
+**Verifica svolta:** review statica dei percorsi e dei file presenti su `main`. Il CLI non è stato eseguito durante la preparazione; nessuna chiamata broker, submission, cancellazione o mutazione è stata effettuata. Questa review non equivale a un test Paper end-to-end e non dimostra l'accettazione/fill di un ordine.
 
 ## 5. Gate di autorizzazione esplicita
 
@@ -124,4 +117,4 @@ Esiti ammessi: `PASS`, `PASS WITH RESIDUAL RISKS`, `FAIL`, `BLOCKED`, `NOT TESTE
 4. **Esecuzione P4.2:** solo dopo autorizzazione, preflight, singola submission, eventuale cancellazione autorizzata e riconciliazione read-only.
 5. **Chiusura:** report, verifica delle evidenze e aggiornamento di Roadmap e Handoff.
 
-**Stato corrente:** `DEFINITION — NOT EXECUTED`. La preparazione tecnica, l'autorizzazione e l'esecuzione sono ancora da svolgere. Nessuna attività broker è autorizzata da questo documento.
+**Stato corrente:** `TECHNICAL PREPARATION COMPLETE — AUTHORIZATION PENDING; NOT EXECUTED`. Restano da ottenere l'autorizzazione ordine-specifica e, solo successivamente, eseguire il singolo ciclo P4.2. Nessuna attività broker è autorizzata dal completamento della preparazione tecnica.

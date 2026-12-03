@@ -40,6 +40,7 @@ Il superamento di test, audit interni o benchmark storici non garantisce risulta
 - [Stato degli audit](#stato-degli-audit)
 - [Soak Paper di 48 ore](#soak-paper-di-48-ore)
 - [Paper Shadow Pilot P4.1](#paper-shadow-pilot-p41)
+- [P4.2 — Operational Paper Validation](#p42--operational-paper-validation)
 - [Limiti e rischi residui](#limiti-e-rischi-residui)
 - [Analisi statica di sicurezza](#analisi-statica-di-sicurezza)
 - [Struttura del repository](#struttura-del-repository)
@@ -793,11 +794,11 @@ Dettagli e matrice dei criteri: [P4.1 — Paper Shadow Pilot result](docs/P4_1_P
 
 ## P4.2 — Operational Paper Validation
 
-**Stato: DEFINITION — NOT EXECUTED.** La definizione, i gate di sicurezza e i criteri di accettazione sono descritti in [P4.2 — Operational Paper Validation](docs/P4_2_OPERATIONAL_PAPER_VALIDATION.md).
+**Stato: preparazione tecnica completata; esecuzione NOT STARTED; autorizzazione specifica in attesa.** Definizione, gate di sicurezza e criteri di accettazione sono descritti in [P4.2 — Operational Paper Validation](docs/P4_2_OPERATIONAL_PAPER_VALIDATION.md).
 
-La preparazione tecnica ha rilevato che i vecchi smoke script non usano la persistenza preventiva dell'intent del DAY executor. La PR [#442](https://github.com/iFabbro/STMAA/pull/442) introduce un entry point dedicato: [`scripts/stmaa_paper_single_buy.py`](scripts/stmaa_paper_single_buy.py). Il comando predefinito esegue solo preflight read-only; l'invio richiede `--execute-paper-order`, un solo BUY LIMIT DAY e notional massimo USD 10. Non supporta SELL, cancellazione, retry o trading loop.
+La preparazione tecnica è completata: le PR [#442](https://github.com/iFabbro/STMAA/pull/442), [#443](https://github.com/iFabbro/STMAA/pull/443) e [#444](https://github.com/iFabbro/STMAA/pull/444) sono integrate. [`scripts/stmaa_paper_single_buy.py`](scripts/stmaa_paper_single_buy.py) esegue per default un preflight read-only; la submission richiede `--execute-paper-order` e resta limitata a un BUY LIMIT DAY, simbolo supportato e notional massimo USD 10. PR #443 passa l'universo ticker validato al broker executor. PR #444 usa quote IEX real-time per i prezzi di esecuzione, mantenendo i gate esistenti; se la quote non è valida/fresca, l'esecuzione resta bloccata. La riconciliazione successiva usa [`scripts/alpaca_paper_state_readonly_reconcile.py`](scripts/alpaca_paper_state_readonly_reconcile.py), in sola lettura.
 
-La PR è in review e CI è in corso. La definizione P4.2 non autorizza operazioni broker: l'eventuale submission richiede ancora un'autorizzazione esplicita separata con simbolo, importo e finestra operativa. P4.1 resta PASS e non viene ripetuto.
+La preparazione tecnica è stata verificata staticamente sui file presenti in `main`; il CLI non è stato eseguito e non sono state effettuate chiamate o mutazioni broker. La definizione P4.2 non autorizza operazioni broker: la submission resta bloccata fino a un'autorizzazione esplicita con parametri circoscritti. Nessun retry o cancellazione implicita. P4.1 resta PASS e non viene ripetuto.
 
 ---
 

@@ -18,8 +18,8 @@ La baseline è stata ricostruita dal repository GitHub, non dedotta dalla data s
 | Dato | Evidenza |
 |---|---|
 | Branch di riferimento | `main` |
-| Commit main dopo PR #435 | `8f9c232b0e52cbcdb7067d66773d706e00554295` |
-| Ultimo merge | PR #435, 3 dicembre 2026 |
+| Commit main dopo PR #437 | `a2223112d239c1db1868b91f9f981a5d770b34e6` |
+| Ultimo merge | PR #437, 3 dicembre 2026 |
 | Head PR #431 | `b6894cb4df80140bd87e8ba97082a424d0990d5d` |
 | CI/security PR #431 | 4 workflow completati con `success` sul PR head: CI, Secrets scan, Security Baseline e Security Static Analysis |
 | File tracciati | 276 |

@@ -1,9 +1,9 @@
 # STMAA — Roadmap operativa
 
-**Versione:** 3.4 — chiusura P3.3 del 3 dicembre 2026  
+**Versione:** 3.5 — avvio P3.4 del 3 dicembre 2026  
 **Repository:** `iFabbro/STMAA`  
-**Baseline documentale:** main dopo PR #435 — `8f9c232b0e52cbcdb7067d66773d706e00554295`  
-**Ultima PR merged:** [#435 — SQLite commit lock contention rollback](https://github.com/iFabbro/STMAA/pull/435)  
+**Baseline documentale:** main dopo PR #436 — `79047be0790792b40de2832b6f1d269339f7974a`  
+**Ultima PR merged:** [#436 — P3.3 recovery evidence matrix](https://github.com/iFabbro/STMAA/pull/436)  
 **Documentazione tecnica primaria:** [README.md](README.md)  
 **Handoff corrente:** [docs/STMAA_AI_HANDOFF_2026-12-02.md](docs/STMAA_AI_HANDOFF_2026-12-02.md)
 
@@ -149,7 +149,13 @@ Documentare almeno:
 
 Nessun servizio di alert esterno, multi-host o sistema di incident management distribuito è richiesto da questa fase.
 
-**Uscita P3:** procedure riproducibili per tutti gli scenari approvati e restore dimostrato in ambiente isolato.
+**Deliverable avviato:** [P3.4 — Incident Runbook](docs/P3_4_INCIDENT_RUNBOOK.md), collegato anche dal README. Copre stop/no-auto-resume, preservazione delle prove, distinzione stato locale/broker, dati stale, submission ambigue/partial fill, modello/manifest non verificabile, SQLite/process lock, backup/restore, escalation e condizioni di ripresa.
+
+**Evidenza di restore riutilizzata:** `test_backup_restore_preserves_safety_state_and_sqlite_rows` in `src/tests/test_backup_restore.py` esercita il round-trip su fixture e directory temporanee. Altri test P3.1 coprono tampering, traversal, symlink, destinazione non vuota, manifest PPO e fallimenti di pubblicazione. Nessun restore del runtime reale è stato eseguito o autorizzato.
+
+**Validazione di questo aggiornamento:** documentazione soltanto; nessun test locale, accesso broker, modifica runtime, DB, modello o configurazione. CI PR-head resta il gate di repository.
+
+**Uscita P3:** procedure riproducibili per tutti gli scenari approvati e restore dimostrato in ambiente isolato, senza estendere l'evidenza ai dati runtime reali.
 
 ---
 
@@ -232,4 +238,4 @@ Queste PR non autorizzano workstream paralleli. La loro chiusura o eventuale agg
 - La protezione GitHub di `main` risulta disabilitata e non risultano ruleset: il processo PR-only resta quindi una regola operativa da rispettare, non un vincolo attualmente imposto dalle branch rules.
 - Il merge richiede i controlli CI applicabili e l'autorizzazione prevista; non dichiarare un test, CI, merge o retest senza evidenza osservata.
 
-**Prossima azione unica:** avviare P3.3 con una ricognizione mirata dei test/evidenze esistenti per i soli scenari approvati, quindi costruire la matrice fail-closed senza ripetere suite valide.
+**Prossima azione unica:** completare la review documentale P3.4, verificare README/Roadmap/handoff e sottoporre il runbook a PR con i controlli CI richiesti; non ripetere i test P3.1/P3.3 già validi.

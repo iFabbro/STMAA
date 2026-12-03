@@ -107,7 +107,7 @@ Limiti espliciti:
 
 ### P3.2 — Aggiornamento e rollback
 
-**Stato:** implementazione documentale completata sul branch `p3-2-update-rollback-20261203`; PR/CI ancora pending.
+**Stato:** PR #433 aperta sul branch `p3-2-update-rollback-20261203`; head `e1d42e43eba82f705bd6005da0daad934fc3313d`. CI in esecuzione (CI, Security Baseline, Security Static Analysis, Secrets scan).
 
 - Riutilizzato l'installer PPO e i test esistenti di rollback del runtime manifest; nessuna riscrittura o ripetizione dei test.
 - Aggiunto `docs/P3_2_APPLICATION_UPDATE_ROLLBACK.md` con procedura per checkout a commit noto, registrazione del commit precedente, dipendenze bloccate e rollback.
@@ -226,4 +226,4 @@ Queste PR non autorizzano workstream paralleli. La loro chiusura o eventuale agg
 - La protezione GitHub di `main` risulta disabilitata e non risultano ruleset: il processo PR-only resta quindi una regola operativa da rispettare, non un vincolo attualmente imposto dalle branch rules.
 - Il merge richiede i controlli CI applicabili e l'autorizzazione prevista; non dichiarare un test, CI, merge o retest senza evidenza osservata.
 
-**Prossima azione unica:** completare la review circoscritta delle modifiche P3.2 e aprire la PR dedicata; verificare i workflow CI applicabili prima di proporre il merge.
+**Prossima azione unica:** attendere e verificare l'esito dei quattro workflow sulla head PR #433; nessun merge finché i controlli richiesti non sono completati e non è presente l'autorizzazione prevista.

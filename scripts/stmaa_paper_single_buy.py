@@ -20,7 +20,9 @@ if str(ROOT) not in sys.path:
 
 from src.execution.broker_executor import BrokerExecutor  # noqa: E402
 from src.execution.paper_smoke_control import install_stop_signal_handlers  # noqa: E402
+from src.utils.env_config import load_effective_environment  # noqa: E402
 from src.utils.paper_preflight import run_preflight  # noqa: E402
+from src.utils.startup_config import load_strategy_config  # noqa: E402
 
 PAPER_ENDPOINT = "https://paper-api.alpaca.markets"
 MAX_P4_2_NOTIONAL_USD = Decimal("10.00")
@@ -72,6 +74,9 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
 
+    # Resolve the same validated strategy universe used by normal STMAA
+    # startup, including .env values and process-environment overrides.
+    strategy = load_strategy_config(load_effective_environment(ROOT))
     key, secret = _paper_credentials()
     stop_event = threading.Event()
     install_stop_signal_handlers(stop_event)
@@ -80,6 +85,7 @@ def main(argv: list[str] | None = None) -> int:
         api_secret=secret,
         base_url=PAPER_ENDPOINT,
         paper_trading=True,
+        configured_symbols=list(strategy.tickers),
         stop_event=stop_event,
     )
     executor._assert_paper_mutation_allowed()

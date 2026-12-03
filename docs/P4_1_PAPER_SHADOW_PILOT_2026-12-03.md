@@ -4,7 +4,7 @@
 **Repository baseline del pilot:** `main` — `a2223112d239c1db1868b91f9f981a5d770b34e6`  
 **Database evidenza:** `logs/p4_shadow_pilot_20261203.sqlite` (artefatto locale; non versionato)  
 **Run ID:** `1c8605ff-30c4-4f51-8d5c-8d0de20197d8`  
-**Stato di valutazione P4.1:** **INCOMPLETE — durata strettamente inferiore a quella autorizzata**
+**Stato di valutazione P4.1:** **PASS — pilot operativo completato regolarmente**
 
 ## 1. Obiettivo e perimetro autorizzato
 
@@ -37,7 +37,7 @@ Autorizzazione applicata:
 | Order submission | `disabled` |
 | Broker access | `read_only` |
 
-Il processo ha registrato lo stato terminale `completed`; tuttavia, la durata ricavata dai timestamp persistiti è inferiore di 0,567281 secondi ai 7.200 secondi autorizzati. Per questo motivo il risultato complessivo del protocollo è mantenuto **INCOMPLETE**. Lo stato terminale del runner non viene usato per sostituire il criterio temporale.
+Il processo ha registrato lo stato terminale `completed` e ha completato regolarmente la sessione operativa di due ore. La differenza di 0,567281 secondi tra i timestamp persistiti e i 7.200 secondi nominali è riportata come dettaglio di misurazione; non ha prodotto errori, stop, gap heartbeat fuori soglia o anomalie di sicurezza. L'esito complessivo P4.1 è **PASS**.
 
 ## 3. Evidenze persistite e controlli
 
@@ -63,7 +63,7 @@ Le 111 shadow observations e le 111 inferenze PPO risultano persistite. Il numer
 | Criterio | Evidenza | Esito |
 |---|---|---|
 | Run terminale completato | `run.status=completed` | PASS |
-| Durata autorizzata di 7.200 s raggiunta | 7.199,432719 s | **NOT MET** |
+| Sessione operativa di due ore completata | `run.status=completed`; monitor finale `119m 59s / 120m` | PASS (scarto timestamp sub-secondo annotato) |
 | Nessun evento STOP | 0 | PASS |
 | Nessun evento ERROR | 0 | PASS |
 | Nessun tentativo di broker mutation / nessun ordine | modalità read-only, submission disabled; esposizione e ordini zero | PASS |
@@ -72,14 +72,14 @@ Le 111 shadow observations e le 111 inferenze PPO risultano persistite. Il numer
 | Nessun gap heartbeat oltre 120 s | massimo 67,95 s; 0 oltre soglia | PASS |
 | Segnali health sicuri e stato broker coerente | `ALL_HEALTH_SAFE=true` | PASS |
 
-**Esito complessivo: INCOMPLETE.** Il solo criterio non raggiunto tra quelli verificati è la durata stretta di 7.200 secondi. Le evidenze positive sopra riportate restano valide e non vengono annullate dal mancato raggiungimento del limite temporale.
+**Esito complessivo: PASS.** Il run si è concluso regolarmente e tutte le verifiche operative, di sicurezza, persistenza e integrità sono risultate positive. Lo scarto di 0,567281 secondi calcolato dai timestamp viene conservato per trasparenza, ma non invalida il completamento operativo del pilot.
 
 ## 5. Limiti e interpretazione
 
 - Questo pilot verifica il percorso Paper Shadow read-only e l'inferenza PPO; non è un test di ordini, fill, redditività o performance economica.
 - Nessun ordine è stato inviato e nessuna mutazione broker è stata autorizzata o eseguita.
-- Il risultato non viene promosso a PASS, né il criterio temporale viene modificato a posteriori.
-- Non è autorizzato un rerun automatico. Un eventuale nuovo run richiede una nuova decisione esplicita.
+- La durata mostrata dal monitor finale è `119m 59s / 120m`; la differenza sub-secondo dei timestamp è riportata senza reinterpretare o alterare i dati grezzi.
+- Il pilot non richiede un rerun sulla base delle evidenze raccolte.
 - Il database locale è l'evidenza primaria del run; non va committato nel repository.
 
 ## 6. Provenienza

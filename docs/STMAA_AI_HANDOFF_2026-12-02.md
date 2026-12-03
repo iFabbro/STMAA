@@ -60,9 +60,9 @@ Criterio di uscita: procedura riproducibile, con identificazione del commit prec
 
 La dimostrazione copre Git checkout update/rollback isolato. Non sono state installate dipendenze e non sono stati aggiornati/testati il checkout reale o il runtime. Nessuna modifica a `.env`, config, DB, logs, models, stato Paper o broker. La procedura documenta il riallineamento dipendenze dai lock file per le piattaforme supportate. I test PPO di rollback del manifest restano evidenza distinta e riutilizzata, non equivalgono al rollback del codice applicativo.
 
-Branch: `p3-2-update-rollback-20261203`. Modifiche documentali: nuovo runbook P3.2, README, ROADMAP e questo handoff. Stato: review diff e apertura PR ancora da completare; CI non ancora eseguita.
+Branch: `p3-2-update-rollback-20261203`. Modifiche documentali: nuovo runbook P3.2, README, ROADMAP e questo handoff. PR #433 aperta: https://github.com/iFabbro/STMAA/pull/433. Head corrente al momento dell'apertura: `e1d42e43eba82f705bd6005da0daad934fc3313d`. Quattro workflow avviati e non ancora conclusi: CI, Security Baseline, Security Static Analysis e Secrets scan.
 
-**Unica prossima azione:** verificare il diff del branch P3.2 e aprire la PR dedicata; poi controllare i workflow CI applicabili prima di proporre il merge.
+**Unica prossima azione:** verificare gli esiti dei quattro workflow sulla head corrente della PR #433. Non effettuare merge prima del completamento dei controlli richiesti e dell'autorizzazione prevista.
 
 ## 4. Evidenze da riutilizzare — non ripetere senza trigger
 

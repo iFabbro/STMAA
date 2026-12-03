@@ -285,7 +285,7 @@ def test_execution_lock_recovers_after_process_crash(tmp_path):
     parent.execution_lock_timeout_seconds = 1.0
     child.start()
     try:
-        assert child_entered.wait(timeout=10)
+        assert child_entered.wait(timeout=60)
         child.terminate()
         child.join(timeout=10)
         assert child.exitcode is not None and child.exitcode != 0

@@ -3,6 +3,7 @@ from contextlib import nullcontext
 
 import pytest
 
+import scripts.stmaa_paper_single_buy as single_buy_cli
 from src.execution.broker_executor import (
     BrokerExecutor,
     _resolve_execution_target_notional,
@@ -10,7 +11,6 @@ from src.execution.broker_executor import (
     _single_order_target_notional,
     _validate_single_order_buy_delta,
 )
-import scripts.stmaa_paper_single_buy as single_buy_cli
 from scripts.stmaa_paper_single_buy import _parse_notional
 
 

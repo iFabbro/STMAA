@@ -8,6 +8,7 @@ from src.execution.broker_executor import (
     _resolve_execution_target_notional,
     _single_order_execution_tickers,
     _single_order_target_notional,
+    _validate_single_order_buy_delta,
 )
 from scripts.stmaa_paper_single_buy import _parse_notional
 
@@ -92,3 +93,17 @@ def test_p4_2_cli_notional_is_capped_at_ten_usd():
     assert _parse_notional("10.00") == Decimal("10.00")
     with pytest.raises(argparse.ArgumentTypeError, match="no greater than"):
         _parse_notional("10.01")
+
+
+
+def test_single_order_buy_delta_must_not_sell_or_exceed_request():
+    _validate_single_order_buy_delta(9.5, 10.0)
+    with pytest.raises(RuntimeError, match="reduce an existing position"):
+        _validate_single_order_buy_delta(-1.0, 10.0)
+    with pytest.raises(RuntimeError, match="exceed the request"):
+        _validate_single_order_buy_delta(10.1, 10.0)
+
+
+def test_p4_2_cli_rejects_nan_notional():
+    with pytest.raises(argparse.ArgumentTypeError, match="no greater than"):
+        _parse_notional("NaN")

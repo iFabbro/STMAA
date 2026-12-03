@@ -46,6 +46,9 @@ def test_execute_single_buy_builds_one_symbol_request_without_broker_call():
     captured = {}
 
     class Executor:
+        def _assert_paper_mutation_allowed(self):
+            captured["paper_guard"] = True
+
         def execution_lock(self):
             return nullcontext()
 
@@ -57,6 +60,7 @@ def test_execute_single_buy_builds_one_symbol_request_without_broker_call():
     result = BrokerExecutor.execute_single_buy(Executor(), " aapl ", 10.0, 1.0)
 
     assert result == {"orders": []}
+    assert captured["paper_guard"] is True
     assert captured["weights"].tickers == ["AAPL"]
     assert captured["weights"].weights.tolist() == [0.0]
     assert captured["weights"].metadata["single_order"] == {
@@ -67,12 +71,13 @@ def test_execute_single_buy_builds_one_symbol_request_without_broker_call():
     assert captured["min_notional"] == 1.0
 
 
-def test_execute_single_buy_rejects_notional_above_aggregate_cap():
+def test_execute_single_buy_rejects_non_finite_notional():
     class Executor:
+        def _assert_paper_mutation_allowed(self):
+            pass
+
         def _execute_weights_locked(self, *_args, **_kwargs):
             raise AssertionError("execution must not start for an invalid notional")
 
     with pytest.raises(ValueError, match="no greater than"):
-        BrokerExecutor.execute_single_buy(
-            Executor(), "AAPL", float("inf")
-        )
+        BrokerExecutor.execute_single_buy(Executor(), "AAPL", float("inf"))

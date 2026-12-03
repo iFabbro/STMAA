@@ -791,6 +791,16 @@ Il pilot ha prodotto evidenze positive per inferenza PPO, osservazioni persistit
 
 Dettagli e matrice dei criteri: [P4.1 — Paper Shadow Pilot result](docs/P4_1_PAPER_SHADOW_PILOT_2026-12-03.md). Il database locale del run non è versionato.
 
+## P4.2 — Operational Paper Validation
+
+**Stato: DEFINITION — NOT EXECUTED.** La definizione, i gate di sicurezza e i criteri di accettazione sono descritti in [P4.2 — Operational Paper Validation](docs/P4_2_OPERATIONAL_PAPER_VALIDATION.md).
+
+La preparazione tecnica prevista è limitata all'ispezione statica dei percorsi e dei comandi già presenti. L'esecuzione di un singolo ordine Paper richiederà un'autorizzazione esplicita separata, con simbolo, lato, tipo, quantità e notional massimo, finestra operativa e gestione di rifiuto, ordine aperto, fill parziale/completo e timeout. L'eventuale cancellazione richiede un permesso distinto.
+
+Questa definizione non autorizza operazioni broker. Nessun ordine è stato inviato, cancellato o modificato; P4.1 resta una prova Shadow read-only e non viene ripetuto.
+
+---
+
 ---
 
 ## Limiti e rischi residui

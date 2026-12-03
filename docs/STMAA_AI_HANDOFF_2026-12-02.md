@@ -74,7 +74,7 @@ Evidenze principali:
 
 Limiti residui: fault injection broker reale e persistenza dello stop attraverso un riavvio con DB indisponibile sono **NOT TESTED**. Non bloccano P3.3 nel perimetro approvato. Il runbook operativo unificato resta P3.4.
 
-**Prossimo task approvato:** P3.4 — Incident runbook. La chiusura P3.3 non chiude l'intera fase P3.
+**Task corrente:** P3.4 — Incident Runbook, in lavorazione. La chiusura P3.3 non chiude l'intera fase P3.
 
 ### P3.4 — Incident Runbook — IN PROGRESS
 

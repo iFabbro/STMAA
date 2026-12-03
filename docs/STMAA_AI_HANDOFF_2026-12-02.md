@@ -1,17 +1,17 @@
 # STMAA — AI Handoff & Continuity
 
-**Aggiornato:** 3 dicembre 2026 — post-merge PR #436; P3.4 in lavorazione  
+**Aggiornato:** 3 dicembre 2026 — post-merge PR #437; P3 closed, P4 not started  
 **Repository:** `iFabbro/STMAA`  
-**Baseline main dopo PR #436:** `79047be0790792b40de2832b6f1d269339f7974a`  
-**Ultima PR merged:** [#436 — P3.3 recovery evidence matrix](https://github.com/iFabbro/STMAA/pull/436)  
+**Baseline main dopo PR #437:** `a2223112d239c1db1868b91f9f981a5d770b34e6`  
+**Ultima PR merged:** [#437 — P3.4 incident runbook](https://github.com/iFabbro/STMAA/pull/437)  
 **Roadmap corrente:** [ROADMAP.md](../ROADMAP.md)
 
 ## 1. Stato corrente
 
 - P1 — PPO distribution/load da clone pulito: **PASS**, evidenza in `docs/STMAA_CHECKPOINT_2026-12-01.md`.
 - P2 — First-run onboarding: **CLOSED — PASS WITH RESIDUAL RISKS**, registrato dalla PR #426.
-- P3 — Affidabilità operativa: **ACTIVE — P3.1, P3.2 e P3.3 CLOSED; P3.4 IN PROGRESS**. P3.3 è **PASS WITH RESIDUAL RISKS**; matrice e limiti sono nella Roadmap corrente. Il runbook P3.4 è stato creato sul branch `docs/p3-4-incident-runbook`.
-- P4 — Validazione Paper controllata: non iniziata.
+- P3 — Affidabilità operativa: **CLOSED — P3.1–P3.4 COMPLETE** nei rispettivi perimetri documentati. P3.4 è stato integrato tramite PR #437; i limiti e i rischi residui restano espliciti nella Roadmap e nel runbook. La chiusura P3 non equivale a validazione Paper o autorizzazione broker.
+- P4 — Validazione Paper controllata: **NOT STARTED**. Nessuna broker mutation autorizzata; seguire i gate mock/offline/read-only e ottenere autorizzazione esplicita prima di qualsiasi test Paper controllato.
 - P5 — Ricerca quantitativa PPO: congelata; nessun training/tuning/retraining.
 
 La PR #426 aveva chiuso P2. Successivamente, la PR #431 ha chiuso P3.1: merge squash del 2 dicembre 2026, commit `b831c7be904a9493e9bc00e162f876bfb8746913`. Sul PR head `b6894cb4df80140bd87e8ba97082a424d0990d5d` sono stati verificati quattro workflow completati con success: CI, Secrets scan, Security Baseline e Security Static Analysis.
@@ -76,16 +76,23 @@ Limiti residui: fault injection broker reale e persistenza dello stop attraverso
 
 **Task corrente:** P3.4 — Incident Runbook, in lavorazione. La chiusura P3.3 non chiude l'intera fase P3.
 
-### P3.4 — Incident Runbook — IN PROGRESS
+### P3.4 — Incident Runbook — CLOSED
 
-Deliverable in lavorazione: [`docs/P3_4_INCIDENT_RUNBOOK.md`](P3_4_INCIDENT_RUNBOOK.md), con link e sintesi operativa nel README.
+Deliverable: [`docs/P3_4_INCIDENT_RUNBOOK.md`](P3_4_INCIDENT_RUNBOOK.md), aggiunto e collegato dal README tramite [PR #437](https://github.com/iFabbro/STMAA/pull/437). PR #437 è stata squash-merged il 3 dicembre 2026; merge commit `a2223112d239c1db1868b91f9f981a5d770b34e6`.
 
-Copertura documentale: condizioni di stop/no-auto-resume; conservazione di log, SQLite e broker state; distinzione tra stato locale e broker; dati stale/timeout; submission ambigue e partial fill; modello/manifest non verificabile; SQLite/persistenza e process lock; uso isolato di backup/restore; escalation e condizioni per la ripresa.
+Copertura: condizioni di stop/no-auto-resume; conservazione di log, SQLite e broker state; distinzione stato locale/broker; dati stale e timeout; submission ambigue e partial fill; modello/manifest non verificabile; errori SQLite e process lock; backup/restore isolato; escalation e condizioni per la ripresa.
 
-Evidenza restore riutilizzata: `test_backup_restore_preserves_safety_state_and_sqlite_rows` e gli altri test di `src/tests/test_backup_restore.py`, eseguiti su fixture/directory temporanee e già registrati nella chiusura P3.1. Nessun test locale è stato ripetuto in P3.4; nessun restore runtime reale è stato eseguito.
+CI sul PR head `139a46410295929d33a9b47cf473de1f095cb403`: CI, Secrets scan, Security Baseline e Security Static Analysis completati con `success`.
 
-Modifiche effettuate nel branch dedicato: solo documentazione. Nessuna modifica al codice applicativo, runtime, DB, modelli, configurazioni o stato broker. P3.4 non è chiuso: servono review finale, controlli CI richiesti e merge PR.
+Evidenza restore riutilizzata: `test_backup_restore_preserves_safety_state_and_sqlite_rows` e gli altri test P3.1 in `src/tests/test_backup_restore.py`, eseguiti su fixture/directory temporanee. Nessun test locale è stato ripetuto per P3.4; nessun restore runtime reale, broker access o broker mutation è stato eseguito.
 
+Limiti residui da preservare:
+- fault injection contro Alpaca reale: **NOT TESTED**;
+- durabilità dello stop attraverso restart quando la persistenza DB fallisce: **NOT TESTED**;
+- backup/restore su dati runtime reali o snapshot globale cross-file: **NOT TESTED**;
+- nessun alerting esterno, incident management distribuito o architettura multi-host.
+
+**Esito P3:** P3.1–P3.4 chiusi nei rispettivi perimetri documentati. Questo non certifica STMAA, non dimostra readiness per Live Trading e non autorizza operazioni broker.
 ## 4. Evidenze da riutilizzare — non ripetere senza trigger
 
 - P1: installazione da clone pulito e vero caricamento SB3 documentati in `docs/STMAA_CHECKPOINT_2026-12-01.md`.
@@ -120,4 +127,8 @@ GitHub riporta `main.protected=false` e nessun ruleset: rispettare comunque il p
 
 ## 7. Continuità
 
-Usare `ROADMAP.md` versione 3.5 come riferimento operativo del prodotto e questo handoff per la continuità. Il vecchio handoff del 1 dicembre resta storico. Nessun test o controllo locale è stato eseguito durante questo rebaseline; sono state analizzate fonti GitHub, codice, test, documentazione e check CI già disponibili.
+Usare `ROADMAP.md` versione 3.6 come riferimento operativo del prodotto e questo handoff per la continuità. Il vecchio handoff del 1 dicembre resta storico. Il baseline GitHub di riferimento è il merge commit PR #437 `a2223112d239c1db1868b91f9f981a5d770b34e6`.
+
+**Prossimo task approvato: P4 — Validazione Paper controllata, NOT STARTED.** Procedere inizialmente solo con regressioni mock/offline strettamente pertinenti e preflight read-only. Nessun test Paper con broker può iniziare senza autorizzazione esplicita che definisca obiettivo, durata, operazioni ammesse e criteri di stop. Non ripetere il soak di 48 ore automaticamente; non eseguire broker mutation, Live Trading o holdout activation.
+
+Nessun test locale o controllo runtime è stato eseguito durante questo aggiornamento documentale. Le evidenze CI di PR #437 sono quelle dei quattro workflow completati con success sul PR head sopra indicato.

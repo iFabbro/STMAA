@@ -71,7 +71,7 @@ def test_quantity_times_fresh_quote_overrides_underreported_market_value(
     monkeypatch.setattr(
         executor.alpaca_feed,
         "get_latest_quotes",
-        lambda tickers: {"MSFT": _quote(200.0), "AAPL": _quote(100.0)},
+        lambda tickers, feed=None: {"MSFT": _quote(200.0), "AAPL": _quote(100.0)},
     )
     monkeypatch.setattr(
         executor.trading_client,
@@ -105,7 +105,7 @@ def test_missing_fresh_quote_for_held_position_blocks_new_exposure(
         },
     )
     monkeypatch.setattr(executor, "_get_open_orders", lambda: [])
-    monkeypatch.setattr(executor.alpaca_feed, "get_latest_quotes", lambda tickers: {})
+    monkeypatch.setattr(executor.alpaca_feed, "get_latest_quotes", lambda tickers, feed=None: {})
     monkeypatch.setattr(
         executor.trading_client,
         "submit_order",
@@ -155,7 +155,7 @@ def test_partial_fill_with_lagging_position_snapshot_reserves_full_order_exposur
     monkeypatch.setattr(
         executor.alpaca_feed,
         "get_latest_quotes",
-        lambda tickers: {"MSFT": _quote(100.0), "AAPL": _quote(100.0)},
+        lambda tickers, feed=None: {"MSFT": _quote(100.0), "AAPL": _quote(100.0)},
     )
     monkeypatch.setattr(
         executor.trading_client,
@@ -191,7 +191,7 @@ def test_unpriced_external_order_blocks_new_positions(
     monkeypatch.setattr(
         executor.alpaca_feed,
         "get_latest_quotes",
-        lambda tickers: {"AAPL": _quote(100.0)},
+        lambda tickers, feed=None: {"AAPL": _quote(100.0)},
     )
     monkeypatch.setattr(
         executor.trading_client,
@@ -228,7 +228,7 @@ def test_stale_quote_for_held_position_blocks_new_exposure(
     monkeypatch.setattr(
         executor.alpaca_feed,
         "get_latest_quotes",
-        lambda tickers: {
+        lambda tickers, feed=None: {
             "MSFT": _quote(
                 100.0,
                 (datetime.now(timezone.utc) - timedelta(minutes=6)).isoformat(),

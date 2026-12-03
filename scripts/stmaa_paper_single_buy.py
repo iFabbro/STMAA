@@ -46,8 +46,8 @@ def _parse_notional(value: str) -> Decimal:
     except (InvalidOperation, TypeError, ValueError) as exc:
         raise argparse.ArgumentTypeError("notional must be a decimal USD amount") from exc
     if (
-        notional <= 0
-        or notional.is_finite() is False
+        not notional.is_finite()
+        or notional <= 0
         or notional > MAX_P4_2_NOTIONAL_USD
     ):
         raise argparse.ArgumentTypeError(
@@ -65,7 +65,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--execute-paper-order",
         action="store_true",
-        help="submit the single Paper BUY after preflight; requires separate operator authorization",
+        help=(
+            "submit the single Paper BUY after preflight; "
+            "requires separate operator authorization"
+        ),
     )
     args = parser.parse_args(argv)
 

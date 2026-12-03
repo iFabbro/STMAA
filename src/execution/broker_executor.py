@@ -234,6 +234,24 @@ def _resolve_execution_target_notional(
     return portfolio_value * target_weight
 
 
+def _validate_single_order_buy_delta(order_notional: float, requested_notional: float) -> None:
+    """Fail closed if risk sizing would sell or exceed the requested Paper BUY."""
+    try:
+        actual = Decimal(str(order_notional))
+        requested = Decimal(str(requested_notional))
+    except (InvalidOperation, TypeError, ValueError) as exc:
+        raise RuntimeError("Single-order BUY sizing is invalid") from exc
+    if (
+        not actual.is_finite()
+        or not requested.is_finite()
+        or actual < Decimal("-0.00000001")
+        or actual > requested + Decimal("0.00000001")
+    ):
+        raise RuntimeError(
+            "Single-order BUY risk sizing would exceed the request or reduce an existing position"
+        )
+
+
 class BrokerExecutor:
     def __init__(
         self,
@@ -3787,6 +3805,10 @@ class BrokerExecutor:
                     reserved_notional=reserved_notional,
                 )
                 if symbol_risk_block:
+                    if single_order is not None:
+                        raise RuntimeError(
+                            f"Single-order BUY blocked by risk engine: {symbol_risk_block}"
+                        )
                     bounded_target = 0.0
                 delta_notional = abs(bounded_target - current_notional)
                 if delta_notional > 1e-8 and delta_notional >= min_notional:
@@ -3828,6 +3850,10 @@ class BrokerExecutor:
                     reserved_notional=reserved_notional,
                 )
                 if symbol_risk_block:
+                    if single_order is not None:
+                        raise RuntimeError(
+                            f"Single-order BUY blocked by risk engine: {symbol_risk_block}"
+                        )
                     self.logger.warning(
                         "Risk engine block %s: %s; reducing target to flat",
                         ticker,
@@ -3837,6 +3863,10 @@ class BrokerExecutor:
 
                 # Submit only the signed delta needed to reach the bounded target.
                 order_notional = bounded_target - current_notional
+                if single_order is not None:
+                    _validate_single_order_buy_delta(
+                        order_notional, single_order["notional_usd"]
+                    )
                 if order_notional > 0:
                     cover_notional = (
                         min(order_notional, abs(current_notional))

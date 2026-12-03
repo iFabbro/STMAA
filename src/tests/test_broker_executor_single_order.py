@@ -8,6 +8,7 @@ from src.execution.broker_executor import (
     _single_order_execution_tickers,
     _single_order_target_notional,
 )
+from scripts.stmaa_paper_single_buy import _parse_notional
 
 
 def test_single_order_buy_adds_only_requested_notional():
@@ -81,3 +82,12 @@ def test_execute_single_buy_rejects_non_finite_notional():
 
     with pytest.raises(ValueError, match="no greater than"):
         BrokerExecutor.execute_single_buy(Executor(), "AAPL", float("inf"))
+
+
+
+def test_p4_2_cli_notional_is_capped_at_ten_usd():
+    from decimal import Decimal
+
+    assert _parse_notional("10.00") == Decimal("10.00")
+    with pytest.raises(Exception, match="no greater than"):
+        _parse_notional("10.01")

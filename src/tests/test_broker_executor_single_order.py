@@ -10,6 +10,7 @@ from src.execution.broker_executor import (
     _single_order_target_notional,
     _validate_single_order_buy_delta,
 )
+import scripts.stmaa_paper_single_buy as single_buy_cli
 from scripts.stmaa_paper_single_buy import _parse_notional
 
 
@@ -86,14 +87,12 @@ def test_execute_single_buy_rejects_non_finite_notional():
         BrokerExecutor.execute_single_buy(Executor(), "AAPL", float("inf"))
 
 
-
 def test_p4_2_cli_notional_is_capped_at_ten_usd():
     from decimal import Decimal
 
     assert _parse_notional("10.00") == Decimal("10.00")
     with pytest.raises(argparse.ArgumentTypeError, match="no greater than"):
         _parse_notional("10.01")
-
 
 
 def test_single_order_buy_delta_must_not_sell_or_exceed_request():
@@ -107,3 +106,32 @@ def test_single_order_buy_delta_must_not_sell_or_exceed_request():
 def test_p4_2_cli_rejects_nan_notional():
     with pytest.raises(argparse.ArgumentTypeError, match="no greater than"):
         _parse_notional("NaN")
+
+
+def test_p4_2_cli_passes_validated_strategy_universe_to_executor(monkeypatch):
+    captured = {}
+
+    class FakeExecutor:
+        def __init__(self, **kwargs):
+            captured.update(kwargs)
+            self.trading_client = object()
+
+        def _assert_paper_mutation_allowed(self):
+            pass
+
+    monkeypatch.setattr(single_buy_cli, "_paper_credentials", lambda: ("paper-key", "paper-secret"))
+    monkeypatch.setattr(
+        single_buy_cli,
+        "load_effective_environment",
+        lambda _root: {"STMAA_TICKERS": "AAPL,MSFT"},
+    )
+    monkeypatch.setattr(single_buy_cli, "BrokerExecutor", FakeExecutor)
+    monkeypatch.setattr(single_buy_cli, "install_stop_signal_handlers", lambda _event: None)
+    monkeypatch.setattr(
+        single_buy_cli,
+        "run_preflight",
+        lambda *_args: {"overall": "PASS", "checks_passed": 5, "checks_total": 5},
+    )
+
+    assert single_buy_cli.main(["--symbol", "AAPL", "--notional-usd", "10.00"]) == 0
+    assert captured["configured_symbols"] == ["AAPL", "MSFT"]

@@ -4142,7 +4142,9 @@ class BrokerExecutor:
         future_tolerance = EXECUTION_FUTURE_TOLERANCE_SECONDS
         now = datetime.now(timezone.utc)
         try:
-            quotes = self.alpaca_feed.get_latest_quotes(tickers)
+            # Execution marks must use a real-time feed. delayed_sip is 15 minutes
+            # behind and cannot satisfy the 300-second execution freshness gate.
+            quotes = self.alpaca_feed.get_latest_quotes(tickers, feed="iex")
             if not isinstance(quotes, dict):
                 raise RuntimeError("Market data provider returned an invalid quote snapshot")
             prices = {}

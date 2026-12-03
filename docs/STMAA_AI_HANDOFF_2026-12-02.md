@@ -1,9 +1,9 @@
 # STMAA — AI Handoff & Continuity
 
-**Aggiornato:** 3 dicembre 2026 — post-merge PR #437; P3 closed, P4 not started  
+**Aggiornato:** 3 dicembre 2026 — registrazione esito P4.1  
 **Repository:** `iFabbro/STMAA`  
-**Baseline main dopo PR #437:** `a2223112d239c1db1868b91f9f981a5d770b34e6`  
-**Ultima PR merged:** [#437 — P3.4 incident runbook](https://github.com/iFabbro/STMAA/pull/437)  
+**Baseline main dopo PR #438:** `b347889f2e2530a8f4d6eec474322af1d19911c1`  
+**Ultima PR merged:** [#438 — rebaseline continuità P3.4](https://github.com/iFabbro/STMAA/pull/438)  
 **Roadmap corrente:** [ROADMAP.md](../ROADMAP.md)
 
 ## 1. Stato corrente
@@ -11,8 +11,16 @@
 - P1 — PPO distribution/load da clone pulito: **PASS**, evidenza in `docs/STMAA_CHECKPOINT_2026-12-01.md`.
 - P2 — First-run onboarding: **CLOSED — PASS WITH RESIDUAL RISKS**, registrato dalla PR #426.
 - P3 — Affidabilità operativa: **CLOSED — P3.1–P3.4 COMPLETE** nei rispettivi perimetri documentati. P3.4 è stato integrato tramite PR #437; i limiti e i rischi residui restano espliciti nella Roadmap e nel runbook. La chiusura P3 non equivale a validazione Paper o autorizzazione broker.
-- P4 — Validazione Paper controllata: **NOT STARTED**. Nessuna broker mutation autorizzata; seguire i gate mock/offline/read-only e ottenere autorizzazione esplicita prima di qualsiasi test Paper controllato.
+- P4 — Validazione Paper controllata: **ACTIVE — P4.1 INCOMPLETE**. Il pilot read-only autorizzato del 3 dicembre è terminato con `run.status=completed`, ma la durata registrata è 7.199,432719 s rispetto ai 7.200 s autorizzati. Non promuovere a PASS e non ripetere automaticamente.
 - P5 — Ricerca quantitativa PPO: congelata; nessun training/tuning/retraining.
+
+### P4.1 — Paper Shadow Pilot (3 dicembre 2026)
+
+- Run ID: `1c8605ff-30c4-4f51-8d5c-8d0de20197d8`; DB locale: `logs/p4_shadow_pilot_20261203.sqlite` (non versionato).
+- Autorizzazione: 2 ore, intervallo 60 s, Alpaca Paper read-only, order submission disabled, nessun ordine/mutazione.
+- Evidenza: 224 eventi; 111 heartbeat, 111 shadow observations e 111 inferenze PPO; gap massimo 67,95 s e nessun gap oltre 120 s; zero STOP/ERROR; health safe; esposizione e ordini zero; SQLite integrity `ok`.
+- Durata dai timestamp: 7.199,432719 s, inferiore di 0,567281 s al limite di 7.200 s. Esito del protocollo: **INCOMPLETE**. Il `run.status=completed` descrive lo stato terminale del runner, non sostituisce il criterio temporale.
+- Nessun rerun automatico. Qualsiasi nuovo test Paper richiede una nuova autorizzazione esplicita. Report: [`docs/P4_1_PAPER_SHADOW_PILOT_2026-12-03.md`](P4_1_PAPER_SHADOW_PILOT_2026-12-03.md).
 
 La PR #426 aveva chiuso P2. Successivamente, la PR #431 ha chiuso P3.1: merge squash del 2 dicembre 2026, commit `b831c7be904a9493e9bc00e162f876bfb8746913`. Sul PR head `b6894cb4df80140bd87e8ba97082a424d0990d5d` sono stati verificati quattro workflow completati con success: CI, Secrets scan, Security Baseline e Security Static Analysis.
 
@@ -127,8 +135,8 @@ GitHub riporta `main.protected=false` e nessun ruleset: rispettare comunque il p
 
 ## 7. Continuità
 
-Usare `ROADMAP.md` versione 3.6 come riferimento operativo del prodotto e questo handoff per la continuità. Il vecchio handoff del 1 dicembre resta storico. Il baseline GitHub di riferimento è il merge commit PR #437 `a2223112d239c1db1868b91f9f981a5d770b34e6`.
+Usare `ROADMAP.md` versione 3.7 come riferimento operativo del prodotto e questo handoff per la continuità. Il baseline GitHub di riferimento è il merge commit PR #438 `b347889f2e2530a8f4d6eec474322af1d19911c1`.
 
-**Prossimo task approvato: P4 — Validazione Paper controllata, NOT STARTED.** Procedere inizialmente solo con regressioni mock/offline strettamente pertinenti e preflight read-only. Nessun test Paper con broker può iniziare senza autorizzazione esplicita che definisca obiettivo, durata, operazioni ammesse e criteri di stop. Non ripetere il soak di 48 ore automaticamente; non eseguire broker mutation, Live Trading o holdout activation.
+**Stato corrente P4:** P4.1 è **INCOMPLETE** per il mancato raggiungimento stretto della durata autorizzata; non trasformare il risultato in PASS e non avviare un rerun automatico. Il prossimo task è la review della PR documentale che registra il risultato. Qualsiasi nuovo test Paper richiede una nuova autorizzazione esplicita. Restano vietati broker mutations, Live Trading e holdout activation.
 
-Nessun test locale o controllo runtime è stato eseguito durante questo aggiornamento documentale. Le evidenze CI di PR #437 sono quelle dei quattro workflow completati con success sul PR head sopra indicato.
+Questo aggiornamento è documentale: non sono stati eseguiti nuovi test locali o controlli runtime. I dati P4.1 derivano dal monitor finale e dalla verifica read-only SQLite forniti per il run.

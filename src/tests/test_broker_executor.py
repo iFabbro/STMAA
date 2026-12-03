@@ -3500,7 +3500,7 @@ def test_price_preflight_rejects_stale_future_or_untimestamped_quotes(
     monkeypatch.setattr(
         executor.alpaca_feed,
         "get_latest_quotes",
-        lambda tickers: {"AAPL": quote},
+        lambda tickers, feed=None: {"AAPL": quote},
     )
 
     assert executor._get_prices_from_bars(["AAPL"]) == expected
@@ -3523,7 +3523,7 @@ def test_execute_weights_blocks_new_position_when_quote_is_stale(
     monkeypatch.setattr(
         executor.alpaca_feed,
         "get_latest_quotes",
-        lambda tickers: {
+        lambda tickers, feed=None: {
             ticker: {"price": 100.0, "timestamp": stale_timestamp, "spread_pct": 0.2}
             for ticker in tickers
         },
@@ -3574,7 +3574,7 @@ def test_execute_weights_revalidates_quote_after_broker_preflight(
     now = datetime.now(timezone.utc)
     quote_reads = {"count": 0}
 
-    def latest_quotes(tickers):
+    def latest_quotes(tickers, feed=None):
         quote_reads["count"] += 1
         if quote_reads["count"] == 1:
             price = 100.0
@@ -3633,7 +3633,7 @@ def test_open_order_snapshot_api_failure_blocks_before_market_data_or_submission
     monkeypatch.setattr(
         executor.alpaca_feed,
         "get_latest_quotes",
-        lambda tickers: market_reads.append(tickers) or {},
+        lambda tickers, feed=None: market_reads.append(tickers) or {},
     )
     monkeypatch.setattr(
         executor.trading_client,
@@ -3671,7 +3671,7 @@ def test_market_data_provider_exception_blocks_new_position(
     monkeypatch.setattr(
         executor.alpaca_feed,
         "get_latest_quotes",
-        lambda tickers: (_ for _ in ()).throw(TimeoutError("market data endpoint timeout")),
+        lambda tickers, feed=None: (_ for _ in ()).throw(TimeoutError("market data endpoint timeout")),
     )
     monkeypatch.setattr(
         executor.trading_client,
@@ -3708,7 +3708,7 @@ def test_multisymbol_preflight_blocks_all_orders_if_one_required_quote_is_stale(
     monkeypatch.setattr(
         executor.alpaca_feed,
         "get_latest_quotes",
-        lambda tickers: {
+        lambda tickers, feed=None: {
             "AAPL": {"price": 100.0, "timestamp": fresh_timestamp, "spread_pct": 0.2},
             "MSFT": {"price": 200.0, "timestamp": stale_timestamp, "spread_pct": 0.2},
         },
@@ -4724,7 +4724,7 @@ def test_execution_quote_contract_rejects_stale_wide_or_unknown_spread(
     monkeypatch.setattr(
         executor.alpaca_feed,
         "get_latest_quotes",
-        lambda tickers: {"AAPL": quote},
+        lambda tickers, feed=None: {"AAPL": quote},
     )
 
     assert executor._get_prices_from_bars(["AAPL"]) == expected
@@ -4747,7 +4747,7 @@ def test_execute_weights_blocks_anomalous_spread_without_submission(
     monkeypatch.setattr(
         executor.alpaca_feed,
         "get_latest_quotes",
-        lambda tickers: {
+        lambda tickers, feed=None: {
             ticker: {"price": 100.0, "timestamp": timestamp, "spread_pct": 2.5}
             for ticker in tickers
         },

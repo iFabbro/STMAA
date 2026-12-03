@@ -38,7 +38,7 @@ def test_stale_quote_for_one_symbol_blocks_entire_multi_symbol_rebalance(
     monkeypatch.setattr(
         executor.alpaca_feed,
         "get_latest_quotes",
-        lambda tickers: {
+        lambda tickers, feed=None: {
             "AAPL": {
                 "price": 100.0,
                 "timestamp": (now - timedelta(seconds=10)).isoformat(),

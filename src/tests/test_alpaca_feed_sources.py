@@ -106,6 +106,21 @@ def test_latest_quote_request_uses_delayed_sip():
     assert captured["feed"] == "delayed_sip"
 
 
+def test_latest_quote_request_can_select_realtime_iex_for_execution():
+    feed = object.__new__(AlpacaFeed)
+    captured = {}
+
+    class Client:
+        def get_stock_latest_quote(self, request):
+            captured["feed"] = getattr(request.feed, "value", request.feed)
+            return {}
+
+    feed.client = Client()
+    feed._get_prev_close = lambda tickers, quote_timestamps=None: {}
+    feed.get_latest_quotes(["AAPL"], feed="iex")
+    assert captured["feed"] == "iex"
+
+
 def _quote_feed(quotes, now):
     feed = object.__new__(AlpacaFeed)
 

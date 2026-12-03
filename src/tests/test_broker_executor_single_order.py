@@ -1,4 +1,6 @@
 import argparse
+import logging
+from datetime import datetime, timezone
 from contextlib import nullcontext
 
 import pytest
@@ -135,3 +137,26 @@ def test_p4_2_cli_passes_validated_strategy_universe_to_executor(monkeypatch):
 
     assert single_buy_cli.main(["--symbol", "AAPL", "--notional-usd", "10.00"]) == 0
     assert captured["configured_symbols"] == ["AAPL", "MSFT"]
+
+
+def test_execution_price_marks_request_realtime_iex_quotes():
+    captured = {}
+
+    class Feed:
+        def get_latest_quotes(self, tickers, feed=None):
+            captured["tickers"] = tickers
+            captured["feed"] = feed
+            return {
+                "AAPL": {
+                    "price": 100.0,
+                    "timestamp": datetime.now(timezone.utc).isoformat(),
+                    "spread_pct": 0.1,
+                }
+            }
+
+    executor = object.__new__(BrokerExecutor)
+    executor.alpaca_feed = Feed()
+    executor.logger = logging.getLogger("test.execution_quote_feed")
+
+    assert executor._get_prices_from_bars(["AAPL"]) == {"AAPL": 100.0}
+    assert captured == {"tickers": ["AAPL"], "feed": "iex"}

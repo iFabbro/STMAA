@@ -50,7 +50,7 @@ def test_partial_market_snapshot_blocks_all_new_orders_atomically(
     monkeypatch.setattr(
         executor.alpaca_feed,
         "get_latest_quotes",
-        lambda tickers: {
+        lambda tickers, feed=None: {
             ticker: {**quotes[ticker], "spread_pct": 0.2}
             for ticker in tickers
             if ticker in quotes
@@ -91,7 +91,7 @@ def test_unreadable_open_order_snapshot_blocks_before_market_sizing_or_submit(
     monkeypatch.setattr(
         executor.alpaca_feed,
         "get_latest_quotes",
-        lambda tickers: market_data_reads.append(tickers) or {},
+        lambda tickers, feed=None: market_data_reads.append(tickers) or {},
     )
     monkeypatch.setattr(
         executor.trading_client,

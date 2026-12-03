@@ -78,7 +78,7 @@ def test_bad_quote_blocks_entire_rebalance_before_any_order(
     monkeypatch.setattr(
         executor.alpaca_feed,
         "get_latest_quotes",
-        lambda tickers: {
+        lambda tickers, feed=None: {
             ticker: {**quotes[ticker], "spread_pct": 0.2}
             for ticker in tickers
             if ticker in quotes
@@ -121,7 +121,7 @@ def test_unestimable_pending_order_blocks_even_when_target_quotes_are_fresh(
     monkeypatch.setattr(
         executor.alpaca_feed,
         "get_latest_quotes",
-        lambda tickers: {
+        lambda tickers, feed=None: {
             ticker: {
                 "price": 100.0,
                 "timestamp": datetime.now(timezone.utc).isoformat(),
@@ -153,7 +153,7 @@ def test_market_data_provider_exception_blocks_all_new_orders(
     submitted = []
     market_data_calls = []
 
-    def provider_failure(tickers):
+    def provider_failure(tickers, feed=None):
         market_data_calls.append(list(tickers))
         raise RuntimeError("simulated market data provider outage")
 

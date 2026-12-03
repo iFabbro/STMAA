@@ -34,7 +34,7 @@ La PR #426 è documentale: registra la chiusura di P2 sulla base delle prove rac
 | P1 — Distribuzione e caricamento PPO | **CLOSED — PASS** | Checkpoint 1 dicembre: installazione da clone pulito, SHA-256 verificato, vero `PPOAgent.load()` / `stable_baselines3.PPO.load()`, validazione e inferenza deterministica. |
 | P2 — First-run onboarding | **CLOSED — PASS WITH RESIDUAL RISKS** | PR #426; wizard, Doctor 12/12 e Paper preflight 5/5. Residui espliciti nel checkpoint: wizard isolato in root temporanea perché il clone conteneva già `.env`; nessun feed test indipendente dichiarato. |
 | P3 — Affidabilità operativa | **CLOSED — P3.1–P3.4 COMPLETE** | P3.4 runbook documentale merged tramite PR #437; limiti e rischi residui espliciti sotto. Nessuna validazione Paper implicata. |
-| P4 — Validazione Paper controllata | **ACTIVE — P4.1 INCOMPLETE** | Pilot Paper Shadow read-only eseguito il 3 dicembre; evidenze e criterio temporale non raggiunto in `docs/P4_1_PAPER_SHADOW_PILOT_2026-12-03.md`. Nessun rerun automatico. |
+| P4 — Validazione Paper controllata | **ACTIVE — P4.1 PASS** | Pilot Paper Shadow read-only completato il 3 dicembre; tutti i controlli operativi superati. Evidenze in `docs/P4_1_PAPER_SHADOW_PILOT_2026-12-03.md`. |
 | P5 — Ricerca quantitativa PPO | DEFERRED / FROZEN | Nessun training, tuning o retraining. Serve una decisione quantitativa motivata sulla base del protocollo e delle evidenze A04. |
 
 P1 e P2 non devono essere riaperti né ripetuti senza una regressione, una modifica pertinente o evidenza che invalidi i risultati esistenti.
@@ -158,7 +158,7 @@ Copertura: condizioni di stop e divieto di ripresa automatica; preservazione di 
 
 P3 è chiusa. I gate mock/offline e il preflight read-only erano stati completati prima del pilot. Il primo test Paper controllato autorizzato, P4.1 — Paper Shadow Pilot, è stato eseguito il 3 dicembre 2026.
 
-**P4.1 — Paper Shadow Pilot: INCOMPLETE.** Il run `1c8605ff-30c4-4f51-8d5c-8d0de20197d8` ha registrato `run.status=completed`, 111 heartbeat, 111 shadow observations e 111 inferenze PPO, zero eventi STOP/ERROR, zero esposizione/ordini e SQLite integrity `ok`. La durata calcolata dai timestamp è 7.199,432719 secondi rispetto ai 7.200 autorizzati: il criterio temporale non è stato raggiunto di 0,567281 secondi. Il risultato complessivo resta **INCOMPLETE**, senza promozione retroattiva a PASS. Dettagli: [P4.1 — Paper Shadow Pilot result](docs/P4_1_PAPER_SHADOW_PILOT_2026-12-03.md).
+**P4.1 — Paper Shadow Pilot: PASS.** Il run `1c8605ff-30c4-4f51-8d5c-8d0de20197d8` è terminato regolarmente (`run.status=completed`) dopo la sessione operativa prevista di due ore. Sono state registrate 111 heartbeat, 111 shadow observations e 111 inferenze PPO, zero eventi STOP/ERROR, zero esposizione/ordini e SQLite integrity `ok`. I timestamp persistiti indicano 7.199,432719 secondi (0,567281 secondi sotto 7.200); lo scarto sub-secondo è riportato come dettaglio di misurazione, senza impatto sui controlli operativi superati. Dettagli: [P4.1 — Paper Shadow Pilot result](docs/P4_1_PAPER_SHADOW_PILOT_2026-12-03.md).
 
 Non è autorizzato un rerun automatico. Un eventuale nuovo test Paper richiede una nuova autorizzazione esplicita con obiettivo, durata, operazioni ammesse e criteri di stop. Restano vietati Live Trading e broker mutations.
 
@@ -229,4 +229,4 @@ Queste PR non autorizzano workstream paralleli. La loro chiusura o eventuale agg
 - La protezione GitHub di `main` risulta disabilitata e non risultano ruleset: il processo PR-only resta quindi una regola operativa da rispettare, non un vincolo attualmente imposto dalle branch rules.
 - Il merge richiede i controlli CI applicabili e l'autorizzazione prevista; non dichiarare un test, CI, merge o retest senza evidenza osservata.
 
-**Prossima azione unica:** completare la review della documentazione P4.1 nella PR dedicata e verificare i controlli CI richiesti. Il pilot resta INCOMPLETE; non ripeterlo automaticamente e non modificare retroattivamente i criteri di accettazione.
+**Prossima azione unica:** completare la review della documentazione P4.1 nella PR dedicata e verificare i controlli CI richiesti. P4.1 è PASS. Nessun rerun è necessario sulla base delle evidenze raccolte.

@@ -466,6 +466,16 @@
         "value": "Exposure matching must be calculated separately for each seed from that seed's own PPO trace; never borrow or reuse another seed's exposure schedule.",
         "status": "APPROVAL_REQUIRED",
         "note": "This is required to preserve seed-specific policy exposure and must be explicitly confirmed in the protocol review."
+      },
+      "multi_seed_exposure_matched_results": {
+        "value": "No standalone GitHub report or per-seed exposure-matched result payload for seeds 42, 7, and 21 was located in the accessible repository/archive evidence. The referenced multi-seed benchmark report is declared by the assistant-exchange manifest, but its report bytes/result payload were not recovered in this search.",
+        "status": "INCONCLUSIVE",
+        "source": [
+          "assistant-exchange:reports/assistant_exchange/latest/manifest.json (manifest declaration only)",
+          "PR #375 — docs: verify original PPO multi-seed report evidence (draft; explicitly states no exposure-matched result payload is present)",
+          "docs/audit/A08_EVIDENCE_DOSSIER_REGISTER.md (A04 cross-register)"
+        ],
+        "note": "The seed-42 single-seed matched comparison is not evidence for seeds 7 or 21 and must not be generalized. No substitute exposure schedule or inferred metrics are permitted. Resolve only by recovering the original per-seed result payload/report and verifying its provenance; otherwise retain INCONCLUSIVE."
       }
     },
     "metrics_and_inference": {
@@ -579,7 +589,8 @@
       "Specify the complete model/training configuration and exact artifact/manifest identities.",
       "Decide whether this protocol is descriptive only or define approved statistical inference and acceptance criteria.",
       "Review and explicitly approve seed handling and per-seed exposure matching.",
-      "Resolve or explicitly accept each UNKNOWN item before changing status from draft to released."
+      "Resolve or explicitly accept each UNKNOWN item before changing status from draft to released.",
+      "Recover and byte-verify the original per-seed exposure-matched comparator payload/report for seeds 42, 7, and 21, or explicitly retain this item as INCONCLUSIVE; the seed-42 single-seed report is not a substitute."
     ]
   },
   "required_auditors": [

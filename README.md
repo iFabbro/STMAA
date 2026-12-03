@@ -39,6 +39,7 @@ Il superamento di test, audit interni o benchmark storici non garantisce risulta
 - [Walk-forward e benchmark](#walk-forward-e-benchmark)
 - [Stato degli audit](#stato-degli-audit)
 - [Soak Paper di 48 ore](#soak-paper-di-48-ore)
+- [Paper Shadow Pilot P4.1](#paper-shadow-pilot-p41)
 - [Limiti e rischi residui](#limiti-e-rischi-residui)
 - [Analisi statica di sicurezza](#analisi-statica-di-sicurezza)
 - [Struttura del repository](#struttura-del-repository)
@@ -767,6 +768,31 @@ Non è richiesto un nuovo soak in assenza di nuove evidenze materiali o di una r
 
 ---
 
+## Paper Shadow Pilot P4.1
+
+**Esito complessivo: PASS.** Il pilot ha completato regolarmente la sessione operativa di due ore, con tutti i controlli funzionali e di sicurezza superati. La differenza di 0,567281 secondi tra i timestamp persistiti è riportata per trasparenza e non costituisce un'anomalia operativa.
+
+| Campo | Valore |
+|---|---|
+| Run ID | `1c8605ff-30c4-4f51-8d5c-8d0de20197d8` |
+| Data | 3 dicembre 2026 |
+| Modalità | `paper_soak_read_only` / provider `production_read_only` |
+| Broker access | `read_only` |
+| Order submission | `disabled` |
+| Durata registrata | 7.199,432719 s su 7.200 s richiesti |
+| Eventi / heartbeat | 224 / 111 |
+| Shadow observations / PPO inferences | 111 / 111 |
+| Gap heartbeat massimo | 67,95 s; nessuno oltre 120 s |
+| Eventi STOP / ERROR | 0 / 0 |
+| Esposizione / ordini | zero / zero |
+| SQLite integrity | `ok` |
+
+Il pilot ha prodotto evidenze positive per inferenza PPO, osservazioni persistite, health e comportamento read-only. Il run è terminato regolarmente, senza errori o stop, e il risultato complessivo è **PASS**. Lo scarto inferiore al secondo tra timestamp non ha avuto impatto sul funzionamento osservato. Nessun ordine o broker mutation è stato eseguito.
+
+Dettagli e matrice dei criteri: [P4.1 — Paper Shadow Pilot result](docs/P4_1_PAPER_SHADOW_PILOT_2026-12-03.md). Il database locale del run non è versionato.
+
+---
+
 ## Limiti e rischi residui
 
 I principali limiti documentati del progetto sono:
@@ -856,10 +882,11 @@ STMAA è distribuito con licenza MIT. Consultare il file [`LICENSE`](LICENSE) pe
 
 Questo README è la documentazione tecnica primaria del repository.
 
-**Riferimento dello stato audit:** Roadmap & Status aggiornata al 30 novembre 2026.  
+**Riferimento dello stato progetto:** [Roadmap & Status](ROADMAP.md), versione 3.7, aggiornata al 3 dicembre 2026.  
 **Checkpoint operativo precedente:** [STMAA Checkpoint — 30 novembre 2026](docs/STMAA_CHECKPOINT_2026-11-30.md).  
 **Checkpoint onboarding corrente:** [STMAA Checkpoint — 1 dicembre 2026](docs/STMAA_CHECKPOINT_2026-12-01.md).  
-**Baseline documentale aggiornata:** vedi [ROADMAP](ROADMAP.md) e [handoff 1 dicembre 2026](docs/STMAA_AI_HANDOFF_2026-12-01.md); i commit indicati nei checkpoint sono storici e datati.
+**Handoff corrente:** [AI Handoff & Continuity — 2 dicembre 2026](docs/STMAA_AI_HANDOFF_2026-12-02.md).  
+**Evidenza P4.1:** [Paper Shadow Pilot — 3 dicembre 2026](docs/P4_1_PAPER_SHADOW_PILOT_2026-12-03.md).
 
 Le informazioni su commit, branch, PR, CI e stato del repository riportate nei documenti di audit sono evidenze storiche datate. Non devono essere interpretate come una verifica live del repository o di GitHub.
 

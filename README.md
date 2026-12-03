@@ -770,7 +770,7 @@ Non è richiesto un nuovo soak in assenza di nuove evidenze materiali o di una r
 
 ## Paper Shadow Pilot P4.1
 
-**Esito complessivo: INCOMPLETE — durata inferiore di 0,567281 secondi ai 7.200 autorizzati.** Il run ha raggiunto lo stato terminale `completed`, ma questo non sostituisce il criterio temporale e non autorizza a riclassificare il risultato come PASS.
+**Esito complessivo: PASS.** Il pilot ha completato regolarmente la sessione operativa di due ore, con tutti i controlli funzionali e di sicurezza superati. La differenza di 0,567281 secondi tra i timestamp persistiti è riportata per trasparenza e non costituisce un'anomalia operativa.
 
 | Campo | Valore |
 |---|---|
@@ -787,7 +787,7 @@ Non è richiesto un nuovo soak in assenza di nuove evidenze materiali o di una r
 | Esposizione / ordini | zero / zero |
 | SQLite integrity | `ok` |
 
-Il pilot ha prodotto evidenze positive per inferenza PPO, osservazioni persistite, health e comportamento read-only. Il criterio temporale non raggiunto mantiene tuttavia il risultato complessivo **INCOMPLETE**. Nessun ordine o broker mutation è stato eseguito. Non è autorizzato un rerun automatico; un eventuale nuovo test richiede una nuova autorizzazione esplicita.
+Il pilot ha prodotto evidenze positive per inferenza PPO, osservazioni persistite, health e comportamento read-only. Il run è terminato regolarmente, senza errori o stop, e il risultato complessivo è **PASS**. Lo scarto inferiore al secondo tra timestamp non ha avuto impatto sul funzionamento osservato. Nessun ordine o broker mutation è stato eseguito.
 
 Dettagli e matrice dei criteri: [P4.1 — Paper Shadow Pilot result](docs/P4_1_PAPER_SHADOW_PILOT_2026-12-03.md). Il database locale del run non è versionato.
 

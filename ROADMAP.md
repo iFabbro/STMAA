@@ -1,9 +1,9 @@
 # STMAA — Roadmap operativa
 
-**Versione:** 3.5 — avvio P3.4 del 3 dicembre 2026  
+**Versione:** 3.6 — chiusura P3.4 del 3 dicembre 2026  
 **Repository:** `iFabbro/STMAA`  
-**Baseline documentale:** main dopo PR #436 — `79047be0790792b40de2832b6f1d269339f7974a`  
-**Ultima PR merged:** [#436 — P3.3 recovery evidence matrix](https://github.com/iFabbro/STMAA/pull/436)  
+**Baseline documentale:** main dopo PR #437 — `a2223112d239c1db1868b91f9f981a5d770b34e6`  
+**Ultima PR merged:** [#437 — P3.4 incident runbook](https://github.com/iFabbro/STMAA/pull/437)  
 **Documentazione tecnica primaria:** [README.md](README.md)  
 **Handoff corrente:** [docs/STMAA_AI_HANDOFF_2026-12-02.md](docs/STMAA_AI_HANDOFF_2026-12-02.md)
 
@@ -33,7 +33,7 @@ La PR #426 è documentale: registra la chiusura di P2 sulla base delle prove rac
 |---|---|---|
 | P1 — Distribuzione e caricamento PPO | **CLOSED — PASS** | Checkpoint 1 dicembre: installazione da clone pulito, SHA-256 verificato, vero `PPOAgent.load()` / `stable_baselines3.PPO.load()`, validazione e inferenza deterministica. |
 | P2 — First-run onboarding | **CLOSED — PASS WITH RESIDUAL RISKS** | PR #426; wizard, Doctor 12/12 e Paper preflight 5/5. Residui espliciti nel checkpoint: wizard isolato in root temporanea perché il clone conteneva già `.env`; nessun feed test indipendente dichiarato. |
-| P3 — Affidabilità operativa | **ACTIVE — NEXT TASK: P3.4** | P3.1, P3.2 e P3.3 chiusi nei rispettivi perimetri; P3.3: PASS WITH RESIDUAL RISKS, evidenze consolidate sotto. Prossimo task: incident runbook P3.4. |
+| P3 — Affidabilità operativa | **CLOSED — P3.1–P3.4 COMPLETE** | P3.4 runbook documentale merged tramite PR #437; limiti e rischi residui espliciti sotto. Nessuna validazione Paper implicata. |
 | P4 — Validazione Paper controllata | NOT STARTED | Solo dopo P3; mock/offline e preflight prima di qualsiasi test Paper autorizzato. |
 | P5 — Ricerca quantitativa PPO | DEFERRED / FROZEN | Nessun training, tuning o retraining. Serve una decisione quantitativa motivata sulla base del protocollo e delle evidenze A04. |
 
@@ -84,7 +84,7 @@ P3 mantiene esattamente gli scenari già approvati nella roadmap precedente. La 
 | Dati mancanti/obsoleti | **COVERED IN TEST** | Feed e contratti dati applicano controlli su simboli mancanti, sessioni stale, quote non valide e timeout; riutilizzare i test pertinenti. |
 | Timeout e risultati broker ambigui | **COVERED IN MOCK/READ-ONLY SCOPE** | Intent persistiti e riconciliazione idempotente sono coperti da regressioni. Rimane il limite dichiarato: nessuna fault injection completa contro Alpaca reale. |
 | Database/processi bloccati | **COVERED IN ISOLATED TESTS / CI** | Process identity e orphan recovery coperti dai test lifecycle/restart; contesa SQLite e rollback su commit verificati da test aggiunto con PR #435 e CI verde. Harness separato su DB temporaneo ha riprodotto anche la contesa su `BEGIN IMMEDIATE`. Nessun DB runtime coinvolto. |
-| Gestione incidenti | **GAP** | Non è presente un runbook operativo unico con arresto, conservazione delle prove, verifica dello stato, riconciliazione, escalation e condizioni per la ripresa. |
+| Gestione incidenti | **CLOSED — DOCUMENTED** | Runbook `docs/P3_4_INCIDENT_RUNBOOK.md` aggiunto e collegato al README tramite PR #437; copre stop/no-auto-resume, preservazione prove, stato locale/broker, failure mode, backup/restore, escalation e gate di ripresa. Nessuna verifica runtime reale implicata. |
 
 ### P3.1 — Backup e restore isolati — CLOSED
 
@@ -137,26 +137,19 @@ Limiti espliciti:
 
 **Uscita P3.3:** soddisfatta — **CLOSED — PASS WITH RESIDUAL RISKS**. Nessuna broker mutation, nessun accesso operativo al broker e nessuna modifica a runtime/DB/configurazione. La chiusura P3.3 non chiude l'intera fase P3: il prossimo task approvato è P3.4 — Incident runbook.
 
-### P3.4 — Incident runbook
+### P3.4 — Incident runbook — CLOSED
 
-Documentare almeno:
-- condizioni che impongono stop e divieto di ripresa automatica;
-- come preservare log, SQLite e broker state prima di intervenire;
-- come distinguere stato locale da stato broker e come richiedere riconciliazione;
-- come gestire modello o manifest non verificabile;
-- quando usare restore e quando reinstallare un artefatto;
-- escalation e condizioni esplicite per autorizzare la ripresa.
+**Deliverable:** [P3.4 — Incident Runbook](docs/P3_4_INCIDENT_RUNBOOK.md), aggiunto e collegato dal README tramite [PR #437](https://github.com/iFabbro/STMAA/pull/437). PR #437 è stata squash-merged il 3 dicembre 2026; merge commit `a2223112d239c1db1868b91f9f981a5d770b34e6`.
 
-Nessun servizio di alert esterno, multi-host o sistema di incident management distribuito è richiesto da questa fase.
+Copertura: condizioni di stop e divieto di ripresa automatica; preservazione di log, SQLite e broker state; distinzione tra stato locale e stato broker; dati stale/timeout; submission ambigue e partial fill; modello/manifest non verificabile; errori SQLite e process lock; backup/restore isolato; escalation e condizioni esplicite per la ripresa. Nessun alerting esterno, incident management distribuito o architettura multi-host è stato introdotto.
 
-**Deliverable avviato:** [P3.4 — Incident Runbook](docs/P3_4_INCIDENT_RUNBOOK.md), collegato anche dal README. Copre stop/no-auto-resume, preservazione delle prove, distinzione stato locale/broker, dati stale, submission ambigue/partial fill, modello/manifest non verificabile, SQLite/process lock, backup/restore, escalation e condizioni di ripresa.
+**CI PR #437:** quattro workflow completati con `success` sul PR head `139a46410295929d33a9b47cf473de1f095cb403`: CI, Secrets scan, Security Baseline e Security Static Analysis.
 
-**Evidenza di restore riutilizzata:** `test_backup_restore_preserves_safety_state_and_sqlite_rows` in `src/tests/test_backup_restore.py` esercita il round-trip su fixture e directory temporanee. Altri test P3.1 coprono tampering, traversal, symlink, destinazione non vuota, manifest PPO e fallimenti di pubblicazione. Nessun restore del runtime reale è stato eseguito o autorizzato.
+**Evidenza di restore riutilizzata:** `test_backup_restore_preserves_safety_state_and_sqlite_rows` in `src/tests/test_backup_restore.py` e gli altri test P3.1 su fixture/directory temporanee. Nessun restore del runtime reale è stato eseguito o autorizzato.
 
-**Validazione di questo aggiornamento:** documentazione soltanto; nessun test locale, accesso broker, modifica runtime, DB, modello o configurazione. CI PR-head resta il gate di repository.
+**Limiti:** nessun test locale ripetuto per P3.4; nessun accesso o mutazione broker; nessuna modifica a runtime, DB, modelli o configurazione. Restano non testati fault injection contro Alpaca reale, durabilità dello stop attraverso restart quando la persistenza DB fallisce e backup/restore su dati runtime reali/snapshot globale.
 
-**Uscita P3:** procedure riproducibili per tutti gli scenari approvati e restore dimostrato in ambiente isolato, senza estendere l'evidenza ai dati runtime reali.
-
+**Uscita P3:** P3.1–P3.4 chiusi nei rispettivi perimetri documentati. P3.4 è una chiusura documentale/operativa e non dimostra readiness per Live Trading o validazione Paper. P4 resta separata e non iniziata.
 ---
 
 ## 4. Fasi successive
@@ -238,4 +231,4 @@ Queste PR non autorizzano workstream paralleli. La loro chiusura o eventuale agg
 - La protezione GitHub di `main` risulta disabilitata e non risultano ruleset: il processo PR-only resta quindi una regola operativa da rispettare, non un vincolo attualmente imposto dalle branch rules.
 - Il merge richiede i controlli CI applicabili e l'autorizzazione prevista; non dichiarare un test, CI, merge o retest senza evidenza osservata.
 
-**Prossima azione unica:** completare la review documentale P3.4, verificare README/Roadmap/handoff e sottoporre il runbook a PR con i controlli CI richiesti; non ripetere i test P3.1/P3.3 già validi.
+**Prossima azione unica:** avviare P4 esclusivamente nel perimetro mock/offline/read-only già previsto, iniziando dai controlli mirati e dal preflight read-only. Qualsiasi test Paper con broker richiede una specifica autorizzazione esplicita, criteri di stop e operazioni ammesse; nessuna broker mutation è autorizzata da questo checkpoint.

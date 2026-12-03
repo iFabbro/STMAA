@@ -3369,6 +3369,7 @@ class BrokerExecutor:
         The requested notional is incremental for this symbol only. Other holdings
         are retained and continue to count toward aggregate risk limits.
         """
+        self._assert_paper_mutation_allowed()
         symbol = str(ticker or "").strip().upper()
         if not symbol:
             raise ValueError("Single-order ticker must be non-empty")

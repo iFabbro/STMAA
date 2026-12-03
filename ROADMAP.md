@@ -1,9 +1,9 @@
 # STMAA — Roadmap operativa
 
-**Versione:** 3.7 — registrazione esito P4.1 del 3 dicembre 2026  
+**Versione:** 3.8 — definizione P4.2  
 **Repository:** `iFabbro/STMAA`  
-**Baseline documentale:** main dopo PR #438 — `b347889f2e2530a8f4d6eec474322af1d19911c1`  
-**Ultima PR merged:** [#438 — rebaseline continuità P3.4](https://github.com/iFabbro/STMAA/pull/438)  
+**Baseline documentale:** main dopo PR #440 — `c43c81235d4bebb51776af2f527b47781b5ad4b6`  
+**Ultime PR merged rilevanti:** [#439 — P4.1 closeout](https://github.com/iFabbro/STMAA/pull/439), [#440 — A04 matched-exposure gap record](https://github.com/iFabbro/STMAA/pull/440)  
 **Documentazione tecnica primaria:** [README.md](README.md)  
 **Handoff corrente:** [docs/STMAA_AI_HANDOFF_2026-12-02.md](docs/STMAA_AI_HANDOFF_2026-12-02.md)
 
@@ -18,8 +18,8 @@ La baseline è stata ricostruita dal repository GitHub, non dedotta dalla data s
 | Dato | Evidenza |
 |---|---|
 | Branch di riferimento | `main` |
-| Commit main dopo PR #438 | `b347889f2e2530a8f4d6eec474322af1d19911c1` |
-| Ultimo merge | PR #438, 3 dicembre 2026 |
+| Commit main dopo PR #440 | `c43c81235d4bebb51776af2f527b47781b5ad4b6` |
+| Ultimo merge rilevante | PR #440, 3 dicembre 2026 |
 | Head PR #431 | `b6894cb4df80140bd87e8ba97082a424d0990d5d` |
 | CI/security PR #431 | 4 workflow completati con `success` sul PR head: CI, Secrets scan, Security Baseline e Security Static Analysis |
 | File tracciati | 276 |
@@ -34,7 +34,7 @@ La PR #426 è documentale: registra la chiusura di P2 sulla base delle prove rac
 | P1 — Distribuzione e caricamento PPO | **CLOSED — PASS** | Checkpoint 1 dicembre: installazione da clone pulito, SHA-256 verificato, vero `PPOAgent.load()` / `stable_baselines3.PPO.load()`, validazione e inferenza deterministica. |
 | P2 — First-run onboarding | **CLOSED — PASS WITH RESIDUAL RISKS** | PR #426; wizard, Doctor 12/12 e Paper preflight 5/5. Residui espliciti nel checkpoint: wizard isolato in root temporanea perché il clone conteneva già `.env`; nessun feed test indipendente dichiarato. |
 | P3 — Affidabilità operativa | **CLOSED — P3.1–P3.4 COMPLETE** | P3.4 runbook documentale merged tramite PR #437; limiti e rischi residui espliciti sotto. Nessuna validazione Paper implicata. |
-| P4 — Validazione Paper controllata | **ACTIVE — P4.1 PASS** | Pilot Paper Shadow read-only completato il 3 dicembre; tutti i controlli operativi superati. Evidenze in `docs/P4_1_PAPER_SHADOW_PILOT_2026-12-03.md`. |
+| P4 — Validazione Paper controllata | **ACTIVE — P4.1 PASS; P4.2 DEFINITION** | P4.1 Shadow read-only PASS. Definizione P4.2 documentata; preparazione tecnica, autorizzazione ed esecuzione non ancora svolte. |
 | P5 — Ricerca quantitativa PPO | DEFERRED / FROZEN | Nessun training, tuning o retraining. Serve una decisione quantitativa motivata sulla base del protocollo e delle evidenze A04. |
 
 P1 e P2 non devono essere riaperti né ripetuti senza una regressione, una modifica pertinente o evidenza che invalidi i risultati esistenti.
@@ -230,3 +230,16 @@ Queste PR non autorizzano workstream paralleli. La loro chiusura o eventuale agg
 - Il merge richiede i controlli CI applicabili e l'autorizzazione prevista; non dichiarare un test, CI, merge o retest senza evidenza osservata.
 
 **Prossima azione unica:** completare la review della documentazione P4.1 nella PR dedicata e verificare i controlli CI richiesti. P4.1 è PASS. Nessun rerun è necessario sulla base delle evidenze raccolte.
+
+
+## P4.2 — Operational Paper Validation
+
+**Stato:** DEFINITION — NOT EXECUTED.
+
+La definizione operativa è proposta in `docs/P4_2_OPERATIONAL_PAPER_VALIDATION.md`. Il documento separa:
+- preparazione tecnica statica per identificare esclusivamente il percorso e i comandi già esistenti;
+- gate di autorizzazione esplicita con simbolo, lato, tipo ordine, quantità/notional massimo, finestra e gestione dei possibili esiti;
+- esecuzione futura limitata a preflight, una singola submission Paper, eventuale cancellazione separatamente autorizzata e riconciliazione read-only;
+- criteri G1–G7, gestione fail-closed e report finale.
+
+**Nessuna attività broker è stata eseguita o autorizzata dalla sola definizione.** P4.1 non viene ripetuto. P4.2 non è PASS e non può iniziare la submission prima dell'autorizzazione specifica. Nessun Live Trading, training/tuning PPO o modifica a configurazione, cap, modello, runtime o holdout.

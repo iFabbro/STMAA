@@ -1,9 +1,9 @@
 # STMAA — Roadmap operativa
 
-**Versione:** 3.6 — chiusura P3.4 del 3 dicembre 2026  
+**Versione:** 3.7 — registrazione esito P4.1 del 3 dicembre 2026  
 **Repository:** `iFabbro/STMAA`  
-**Baseline documentale:** main dopo PR #437 — `a2223112d239c1db1868b91f9f981a5d770b34e6`  
-**Ultima PR merged:** [#437 — P3.4 incident runbook](https://github.com/iFabbro/STMAA/pull/437)  
+**Baseline documentale:** main dopo PR #438 — `b347889f2e2530a8f4d6eec474322af1d19911c1`  
+**Ultima PR merged:** [#438 — rebaseline continuità P3.4](https://github.com/iFabbro/STMAA/pull/438)  
 **Documentazione tecnica primaria:** [README.md](README.md)  
 **Handoff corrente:** [docs/STMAA_AI_HANDOFF_2026-12-02.md](docs/STMAA_AI_HANDOFF_2026-12-02.md)
 
@@ -18,8 +18,8 @@ La baseline è stata ricostruita dal repository GitHub, non dedotta dalla data s
 | Dato | Evidenza |
 |---|---|
 | Branch di riferimento | `main` |
-| Commit main dopo PR #437 | `a2223112d239c1db1868b91f9f981a5d770b34e6` |
-| Ultimo merge | PR #437, 3 dicembre 2026 |
+| Commit main dopo PR #438 | `b347889f2e2530a8f4d6eec474322af1d19911c1` |
+| Ultimo merge | PR #438, 3 dicembre 2026 |
 | Head PR #431 | `b6894cb4df80140bd87e8ba97082a424d0990d5d` |
 | CI/security PR #431 | 4 workflow completati con `success` sul PR head: CI, Secrets scan, Security Baseline e Security Static Analysis |
 | File tracciati | 276 |
@@ -34,7 +34,7 @@ La PR #426 è documentale: registra la chiusura di P2 sulla base delle prove rac
 | P1 — Distribuzione e caricamento PPO | **CLOSED — PASS** | Checkpoint 1 dicembre: installazione da clone pulito, SHA-256 verificato, vero `PPOAgent.load()` / `stable_baselines3.PPO.load()`, validazione e inferenza deterministica. |
 | P2 — First-run onboarding | **CLOSED — PASS WITH RESIDUAL RISKS** | PR #426; wizard, Doctor 12/12 e Paper preflight 5/5. Residui espliciti nel checkpoint: wizard isolato in root temporanea perché il clone conteneva già `.env`; nessun feed test indipendente dichiarato. |
 | P3 — Affidabilità operativa | **CLOSED — P3.1–P3.4 COMPLETE** | P3.4 runbook documentale merged tramite PR #437; limiti e rischi residui espliciti sotto. Nessuna validazione Paper implicata. |
-| P4 — Validazione Paper controllata | NOT STARTED | Solo dopo P3; mock/offline e preflight prima di qualsiasi test Paper autorizzato. |
+| P4 — Validazione Paper controllata | **ACTIVE — P4.1 INCOMPLETE** | Pilot Paper Shadow read-only eseguito il 3 dicembre; evidenze e criterio temporale non raggiunto in `docs/P4_1_PAPER_SHADOW_PILOT_2026-12-03.md`. Nessun rerun automatico. |
 | P5 — Ricerca quantitativa PPO | DEFERRED / FROZEN | Nessun training, tuning o retraining. Serve una decisione quantitativa motivata sulla base del protocollo e delle evidenze A04. |
 
 P1 e P2 non devono essere riaperti né ripetuti senza una regressione, una modifica pertinente o evidenza che invalidi i risultati esistenti.
@@ -156,13 +156,11 @@ Copertura: condizioni di stop e divieto di ripresa automatica; preservazione di 
 
 ### P4 — Validazione Paper controllata
 
-Avviare solo dopo il completamento P3:
+P3 è chiusa. I gate mock/offline e il preflight read-only erano stati completati prima del pilot. Il primo test Paper controllato autorizzato, P4.1 — Paper Shadow Pilot, è stato eseguito il 3 dicembre 2026.
 
-1. regressioni mock/offline strettamente pertinenti;
-2. preflight read-only;
-3. eventuale test Paper soltanto dopo autorizzazione esplicita, con obiettivo, durata, operazioni ammesse e criteri di stop definiti.
+**P4.1 — Paper Shadow Pilot: INCOMPLETE.** Il run `1c8605ff-30c4-4f51-8d5c-8d0de20197d8` ha registrato `run.status=completed`, 111 heartbeat, 111 shadow observations e 111 inferenze PPO, zero eventi STOP/ERROR, zero esposizione/ordini e SQLite integrity `ok`. La durata calcolata dai timestamp è 7.199,432719 secondi rispetto ai 7.200 autorizzati: il criterio temporale non è stato raggiunto di 0,567281 secondi. Il risultato complessivo resta **INCOMPLETE**, senza promozione retroattiva a PASS. Dettagli: [P4.1 — Paper Shadow Pilot result](docs/P4_1_PAPER_SHADOW_PILOT_2026-12-03.md).
 
-Non ripetere automaticamente il soak di 48 ore. A07 è chiuso con rischi residui; il run successivo documentato ha raggiunto la durata ma il report automatico è rimasto INCOMPLETE per il predicato coverage.
+Non è autorizzato un rerun automatico. Un eventuale nuovo test Paper richiede una nuova autorizzazione esplicita con obiettivo, durata, operazioni ammesse e criteri di stop. Restano vietati Live Trading e broker mutations.
 
 ### P5 — Ricerca quantitativa PPO
 
@@ -231,4 +229,4 @@ Queste PR non autorizzano workstream paralleli. La loro chiusura o eventuale agg
 - La protezione GitHub di `main` risulta disabilitata e non risultano ruleset: il processo PR-only resta quindi una regola operativa da rispettare, non un vincolo attualmente imposto dalle branch rules.
 - Il merge richiede i controlli CI applicabili e l'autorizzazione prevista; non dichiarare un test, CI, merge o retest senza evidenza osservata.
 
-**Prossima azione unica:** avviare P4 esclusivamente nel perimetro mock/offline/read-only già previsto, iniziando dai controlli mirati e dal preflight read-only. Qualsiasi test Paper con broker richiede una specifica autorizzazione esplicita, criteri di stop e operazioni ammesse; nessuna broker mutation è autorizzata da questo checkpoint.
+**Prossima azione unica:** completare la review della documentazione P4.1 nella PR dedicata e verificare i controlli CI richiesti. Il pilot resta INCOMPLETE; non ripeterlo automaticamente e non modificare retroattivamente i criteri di accettazione.

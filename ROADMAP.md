@@ -1,9 +1,9 @@
 # STMAA — Roadmap operativa
 
-**Versione:** 3.2 — evidenza P3.2 update/rollback del 3 dicembre 2026  
+**Versione:** 3.3 — chiusura P3.2 e avvio P3.3 del 3 dicembre 2026  
 **Repository:** `iFabbro/STMAA`  
-**Baseline documentale:** main dopo PR #432 — `7d5edb69ef7abdf5870c54d71c945253c502c28a`  
-**Ultima PR merged:** [#432 — P3.1 closeout e P3.2 next task](https://github.com/iFabbro/STMAA/pull/432)  
+**Baseline documentale:** main dopo PR #433 — `1cd852b248c2a0ba9babc90500f5c0ef82e0f639`  
+**Ultima PR merged:** [#433 — P3.2 Application Update & Rollback](https://github.com/iFabbro/STMAA/pull/433)  
 **Documentazione tecnica primaria:** [README.md](README.md)  
 **Handoff corrente:** [docs/STMAA_AI_HANDOFF_2026-12-02.md](docs/STMAA_AI_HANDOFF_2026-12-02.md)
 
@@ -18,8 +18,8 @@ La baseline è stata ricostruita dal repository GitHub, non dedotta dalla data s
 | Dato | Evidenza |
 |---|---|
 | Branch di riferimento | `main` |
-| Commit main dopo PR #432 | `7d5edb69ef7abdf5870c54d71c945253c502c28a` |
-| Ultimo merge | PR #432, 2 dicembre 2026 |
+| Commit main dopo PR #433 | `1cd852b248c2a0ba9babc90500f5c0ef82e0f639` |
+| Ultimo merge | PR #433, 3 dicembre 2026 |
 | Head PR #431 | `b6894cb4df80140bd87e8ba97082a424d0990d5d` |
 | CI/security PR #431 | 4 workflow completati con `success` sul PR head: CI, Secrets scan, Security Baseline e Security Static Analysis |
 | File tracciati | 276 |
@@ -33,7 +33,7 @@ La PR #426 è documentale: registra la chiusura di P2 sulla base delle prove rac
 |---|---|---|
 | P1 — Distribuzione e caricamento PPO | **CLOSED — PASS** | Checkpoint 1 dicembre: installazione da clone pulito, SHA-256 verificato, vero `PPOAgent.load()` / `stable_baselines3.PPO.load()`, validazione e inferenza deterministica. |
 | P2 — First-run onboarding | **CLOSED — PASS WITH RESIDUAL RISKS** | PR #426; wizard, Doctor 12/12 e Paper preflight 5/5. Residui espliciti nel checkpoint: wizard isolato in root temporanea perché il clone conteneva già `.env`; nessun feed test indipendente dichiarato. |
-| P3 — Affidabilità operativa | **ACTIVE — NEXT TASK: P3.2** | P3.1 chiuso tramite PR #431; il prossimo task è la procedura applicativa di update/rollback. |
+| P3 — Affidabilità operativa | **ACTIVE — NEXT TASK: P3.3** | P3.1 chiuso tramite PR #431; P3.2 chiuso tramite PR #433; prossimo task: matrice recovery/failure handling basata sulle evidenze e sui test già esistenti. |
 | P4 — Validazione Paper controllata | NOT STARTED | Solo dopo P3; mock/offline e preflight prima di qualsiasi test Paper autorizzato. |
 | P5 — Ricerca quantitativa PPO | DEFERRED / FROZEN | Nessun training, tuning o retraining. Serve una decisione quantitativa motivata sulla base del protocollo e delle evidenze A04. |
 
@@ -79,7 +79,7 @@ P3 mantiene esattamente gli scenari già approvati nella roadmap precedente. La 
 | Scenario P3 | Valutazione | Evidenza / gap residuo |
 |---|---|---|
 | Backup e ripristino | **P3.1 CLOSED — ISOLATED SCOPE** | Modulo e contratto dedicati, con test su fixture/directory temporanee; PR #431 merged. Non dimostra backup/restore sui dati runtime reali né una snapshot globale atomica. |
-| Aggiornamento e rollback | **PARTIAL** | Il ciclo di aggiornamento/rollback degli artefatti PPO è implementato e testato. Manca una procedura operativa completa e riproducibile per aggiornamento e rollback del checkout applicativo con dipendenze bloccate. Non serve introdurre un auto-updater. |
+| Aggiornamento e rollback | **P3.2 CLOSED — DOCUMENTED / ISOLATED GIT DEMO** | Runbook `docs/P3_2_APPLICATION_UPDATE_ROLLBACK.md`, collegamento README e dimostrazione checkout/rollback in clone temporaneo; PR #433 merged. Installazione dipendenze e checkout reale NOT TESTED. Nessun auto-updater. |
 | Modello mancante/corrotto | **COVERED IN TEST** | I test PPO verificano manifest, digest, path, symlink, deserializzazione del buffer verificato, salvataggio interrotto e caricamento. Riutilizzare queste prove. |
 | Dati mancanti/obsoleti | **COVERED IN TEST** | Feed e contratti dati applicano controlli su simboli mancanti, sessioni stale, quote non valide e timeout; riutilizzare i test pertinenti. |
 | Timeout e risultati broker ambigui | **COVERED IN MOCK/READ-ONLY SCOPE** | Intent persistiti e riconciliazione idempotente sono coperti da regressioni. Rimane il limite dichiarato: nessuna fault injection completa contro Alpaca reale. |
@@ -105,18 +105,38 @@ Limiti espliciti:
 
 **Uscita P3.1:** soddisfatta nel perimetro isolato e documentato dal contratto; non estendere il risultato a runtime reale o a garanzia di snapshot globale.
 
-### P3.2 — Aggiornamento e rollback
+### P3.2 — Aggiornamento e rollback — CLOSED
 
-**Stato:** PR #433 aperta sul branch `p3-2-update-rollback-20261203`. La documentazione è stata corretta dopo l'apertura della PR; lo stato dei workflow deve essere verificato sulla head corrente, senza riutilizzare risultati riferiti a commit precedenti.
+**Chiusura:** PR [#433](https://github.com/iFabbro/STMAA/pull/433) merged il 3 dicembre 2026. Merge commit: `1cd852b248c2a0ba9babc90500f5c0ef82e0f639`; PR head integrata: `67d572af151674f7c21b5133838a0da937147e56`. L'utente ha confermato che tutti i controlli richiesti della PR erano verdi prima del merge; GitHub ha confermato `merged=true`.
 
-- Riutilizzato l'installer PPO e i test esistenti di rollback del runtime manifest; nessuna riscrittura o ripetizione dei test.
-- Aggiunto `docs/P3_2_APPLICATION_UPDATE_ROLLBACK.md` con procedura per checkout a commit noto, registrazione del commit precedente, dipendenze bloccate e rollback.
-- README aggiornato come documentazione tecnica primaria e collegato al runbook.
-- Dimostrazione utente in clone temporaneo: `ccd49ef27d735b6fc7cd17decb734760ad743efc` → `7d5edb69ef7abdf5870c54d71c945253c502c28a` → rollback a `ccd49ef27d735b6fc7cd17decb734760ad743efc`; working tree finale pulito.
-- Nessun update/rollback sul checkout reale, nessuna installazione dipendenze, nessuna modifica a `.env`, runtime, DB, log, modelli, configurazione o stato broker.
+- Runbook aggiunto: `docs/P3_2_APPLICATION_UPDATE_ROLLBACK.md`; README aggiornato e collegato.
+- Riutilizzati, senza riscriverli o ripeterli, installer PPO e test esistenti di rollback del runtime manifest.
+- Dimostrazione Git in clone temporaneo: `ccd49ef27d735b6fc7cd17decb734760ad743efc` → `7d5edb69ef7abdf5870c54d71c945253c502c28a` → rollback a `ccd49ef27d735b6fc7cd17decb734760ad743efc`; verifica finale con HEAD sul commit iniziale e `git status --short` vuoto.
+- Nessun aggiornamento/rollback sul checkout reale e nessuna installazione dipendenze; entrambi restano NOT TESTED. Nessuna modifica a `.env`, runtime, DB, log, modelli, configurazione o stato broker.
 - Nessuna nuova dipendenza, auto-updater o modifica al modello.
 
-**Uscita P3.2:** evidenza di aggiornamento/rollback Git riproducibile in clone isolato e commit precedente identificato: soddisfatta. Installazione dipendenze e comportamento sul checkout reale restano NOT TESTED e non sono dichiarati PASS. Chiusura documentale/di fase subordinata alla PR e ai controlli richiesti.
+**Esito P3.2:** PASS nel perimetro approvato di procedura documentata e dimostrazione Git isolata; non estendere il risultato all'installazione delle dipendenze o al checkout/runtime reale.
+
+### P3.3 — Recovery e failure handling già implementati — NEXT TASK APPROVED
+
+**Obiettivo:** consolidare le evidenze di fail-closed/recovery già presenti, riutilizzando i test esistenti e individuando solo eventuali gap reali nelle condizioni P3 approvate.
+
+Perimetro approvato:
+- modello assente/corrotto e manifest non valido;
+- dati assenti/stale e timeout market-data;
+- submission broker ambigua, partial fill e riconciliazione dopo restart;
+- process lock, process identity e recovery delle run orfane;
+- stop sticky e persistenza delle evidenze.
+
+Metodo e limiti:
+- costruire la matrice scenario → comportamento fail-closed → test/evidenza → risultato;
+- riutilizzare test/evidenze validi; aggiungere un test solo se l'analisi mostra che una condizione P3 approvata non è coperta;
+- non ripetere intere suite per codice non modificato;
+- mock/offline/read-only, senza broker mutation;
+- nessuna modifica a `.env`, config protette, caps, modelli, runtime, DB o holdout;
+- nessun Live Trading, ordine o accesso operativo al broker.
+
+**Uscita P3.3:** matrice completa e supportata da evidenze per gli scenari sopra elencati, con gap e condizioni NOT TESTED dichiarati; nessuna broker mutation.
 
 ### P3.3 — Recovery e failure handling già implementati
 
@@ -226,4 +246,4 @@ Queste PR non autorizzano workstream paralleli. La loro chiusura o eventuale agg
 - La protezione GitHub di `main` risulta disabilitata e non risultano ruleset: il processo PR-only resta quindi una regola operativa da rispettare, non un vincolo attualmente imposto dalle branch rules.
 - Il merge richiede i controlli CI applicabili e l'autorizzazione prevista; non dichiarare un test, CI, merge o retest senza evidenza osservata.
 
-**Prossima azione unica:** attendere e verificare l'esito dei quattro workflow sulla head PR #433; nessun merge finché i controlli richiesti non sono completati e non è presente l'autorizzazione prevista.
+**Prossima azione unica:** avviare P3.3 con una ricognizione mirata dei test/evidenze esistenti per i soli scenari approvati, quindi costruire la matrice fail-closed senza ripetere suite valide.

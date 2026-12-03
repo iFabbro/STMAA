@@ -1,16 +1,16 @@
 # STMAA — AI Handoff & Continuity
 
-**Aggiornato:** 3 dicembre 2026 — post-merge PR #435  
+**Aggiornato:** 3 dicembre 2026 — post-merge PR #436; P3.4 in lavorazione  
 **Repository:** `iFabbro/STMAA`  
-**Baseline main dopo PR #435:** `8f9c232b0e52cbcdb7067d66773d706e00554295`  
-**Ultima PR merged:** [#435 — SQLite commit lock contention rollback](https://github.com/iFabbro/STMAA/pull/435)  
+**Baseline main dopo PR #436:** `79047be0790792b40de2832b6f1d269339f7974a`  
+**Ultima PR merged:** [#436 — P3.3 recovery evidence matrix](https://github.com/iFabbro/STMAA/pull/436)  
 **Roadmap corrente:** [ROADMAP.md](../ROADMAP.md)
 
 ## 1. Stato corrente
 
 - P1 — PPO distribution/load da clone pulito: **PASS**, evidenza in `docs/STMAA_CHECKPOINT_2026-12-01.md`.
 - P2 — First-run onboarding: **CLOSED — PASS WITH RESIDUAL RISKS**, registrato dalla PR #426.
-- P3 — Affidabilità operativa: **ACTIVE — P3.1, P3.2 e P3.3 CLOSED; NEXT TASK APPROVED: P3.4**. P3.3 è **PASS WITH RESIDUAL RISKS**; matrice e limiti sono nella Roadmap corrente.
+- P3 — Affidabilità operativa: **ACTIVE — P3.1, P3.2 e P3.3 CLOSED; P3.4 IN PROGRESS**. P3.3 è **PASS WITH RESIDUAL RISKS**; matrice e limiti sono nella Roadmap corrente. Il runbook P3.4 è stato creato sul branch `docs/p3-4-incident-runbook`.
 - P4 — Validazione Paper controllata: non iniziata.
 - P5 — Ricerca quantitativa PPO: congelata; nessun training/tuning/retraining.
 
@@ -76,6 +76,16 @@ Limiti residui: fault injection broker reale e persistenza dello stop attraverso
 
 **Prossimo task approvato:** P3.4 — Incident runbook. La chiusura P3.3 non chiude l'intera fase P3.
 
+### P3.4 — Incident Runbook — IN PROGRESS
+
+Deliverable in lavorazione: [`docs/P3_4_INCIDENT_RUNBOOK.md`](P3_4_INCIDENT_RUNBOOK.md), con link e sintesi operativa nel README.
+
+Copertura documentale: condizioni di stop/no-auto-resume; conservazione di log, SQLite e broker state; distinzione tra stato locale e broker; dati stale/timeout; submission ambigue e partial fill; modello/manifest non verificabile; SQLite/persistenza e process lock; uso isolato di backup/restore; escalation e condizioni per la ripresa.
+
+Evidenza restore riutilizzata: `test_backup_restore_preserves_safety_state_and_sqlite_rows` e gli altri test di `src/tests/test_backup_restore.py`, eseguiti su fixture/directory temporanee e già registrati nella chiusura P3.1. Nessun test locale è stato ripetuto in P3.4; nessun restore runtime reale è stato eseguito.
+
+Modifiche effettuate nel branch dedicato: solo documentazione. Nessuna modifica al codice applicativo, runtime, DB, modelli, configurazioni o stato broker. P3.4 non è chiuso: servono review finale, controlli CI richiesti e merge PR.
+
 ## 4. Evidenze da riutilizzare — non ripetere senza trigger
 
 - P1: installazione da clone pulito e vero caricamento SB3 documentati in `docs/STMAA_CHECKPOINT_2026-12-01.md`.
@@ -110,4 +120,4 @@ GitHub riporta `main.protected=false` e nessun ruleset: rispettare comunque il p
 
 ## 7. Continuità
 
-Usare `ROADMAP.md` versione 3.3 come riferimento operativo del prodotto e questo handoff per la continuità. Il vecchio handoff del 1 dicembre resta storico. Nessun test o controllo locale è stato eseguito durante questo rebaseline; sono state analizzate fonti GitHub, codice, test, documentazione e check CI già disponibili.
+Usare `ROADMAP.md` versione 3.5 come riferimento operativo del prodotto e questo handoff per la continuità. Il vecchio handoff del 1 dicembre resta storico. Nessun test o controllo locale è stato eseguito durante questo rebaseline; sono state analizzate fonti GitHub, codice, test, documentazione e check CI già disponibili.

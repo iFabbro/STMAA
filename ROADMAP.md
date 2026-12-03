@@ -1,9 +1,9 @@
 # STMAA — Roadmap operativa
 
-**Versione:** 3.1 — aggiornamento P3.1 closeout del 2 dicembre 2026  
+**Versione:** 3.2 — evidenza P3.2 update/rollback del 3 dicembre 2026  
 **Repository:** `iFabbro/STMAA`  
-**Baseline documentale:** merge PR #431 — `b831c7be904a9493e9bc00e162f876bfb8746913`  
-**Ultima PR merged:** [#431 — P3.1 isolated backup and restore](https://github.com/iFabbro/STMAA/pull/431)  
+**Baseline documentale:** main dopo PR #432 — `7d5edb69ef7abdf5870c54d71c945253c502c28a`  
+**Ultima PR merged:** [#432 — P3.1 closeout e P3.2 next task](https://github.com/iFabbro/STMAA/pull/432)  
 **Documentazione tecnica primaria:** [README.md](README.md)  
 **Handoff corrente:** [docs/STMAA_AI_HANDOFF_2026-12-02.md](docs/STMAA_AI_HANDOFF_2026-12-02.md)
 
@@ -18,8 +18,8 @@ La baseline è stata ricostruita dal repository GitHub, non dedotta dalla data s
 | Dato | Evidenza |
 |---|---|
 | Branch di riferimento | `main` |
-| Commit di riferimento dopo P3.1 | `b831c7be904a9493e9bc00e162f876bfb8746913` |
-| Ultimo merge | PR #431, 2 dicembre 2026 |
+| Commit main dopo PR #432 | `7d5edb69ef7abdf5870c54d71c945253c502c28a` |
+| Ultimo merge | PR #432, 2 dicembre 2026 |
 | Head PR #431 | `b6894cb4df80140bd87e8ba97082a424d0990d5d` |
 | CI/security PR #431 | 4 workflow completati con `success` sul PR head: CI, Secrets scan, Security Baseline e Security Static Analysis |
 | File tracciati | 276 |
@@ -107,12 +107,16 @@ Limiti espliciti:
 
 ### P3.2 — Aggiornamento e rollback
 
-- Riutilizzare l'installer PPO esistente e i test di rollback del manifest; non riscrivere il meccanismo.
-- Documentare aggiornamento/rollback del codice applicativo con commit noto, branch/checkout separato e installazione dipendenze da lock file.
-- Dimostrare la procedura in clone temporaneo; preservare `.env`, runtime, modelli e configurazione del checkout reale.
-- Nessun aggiornamento automatico, nuova dipendenza o modifica al modello.
+**Stato:** PR #433 aperta sul branch `p3-2-update-rollback-20261203`. La documentazione è stata corretta dopo l'apertura della PR; lo stato dei workflow deve essere verificato sulla head corrente, senza riutilizzare risultati riferiti a commit precedenti.
 
-**Uscita P3.2:** procedura di update/rollback riproducibile, con identificazione del commit precedente e verifica del ripristino in clone isolato.
+- Riutilizzato l'installer PPO e i test esistenti di rollback del runtime manifest; nessuna riscrittura o ripetizione dei test.
+- Aggiunto `docs/P3_2_APPLICATION_UPDATE_ROLLBACK.md` con procedura per checkout a commit noto, registrazione del commit precedente, dipendenze bloccate e rollback.
+- README aggiornato come documentazione tecnica primaria e collegato al runbook.
+- Dimostrazione utente in clone temporaneo: `ccd49ef27d735b6fc7cd17decb734760ad743efc` → `7d5edb69ef7abdf5870c54d71c945253c502c28a` → rollback a `ccd49ef27d735b6fc7cd17decb734760ad743efc`; working tree finale pulito.
+- Nessun update/rollback sul checkout reale, nessuna installazione dipendenze, nessuna modifica a `.env`, runtime, DB, log, modelli, configurazione o stato broker.
+- Nessuna nuova dipendenza, auto-updater o modifica al modello.
+
+**Uscita P3.2:** evidenza di aggiornamento/rollback Git riproducibile in clone isolato e commit precedente identificato: soddisfatta. Installazione dipendenze e comportamento sul checkout reale restano NOT TESTED e non sono dichiarati PASS. Chiusura documentale/di fase subordinata alla PR e ai controlli richiesti.
 
 ### P3.3 — Recovery e failure handling già implementati
 
@@ -222,4 +226,4 @@ Queste PR non autorizzano workstream paralleli. La loro chiusura o eventuale agg
 - La protezione GitHub di `main` risulta disabilitata e non risultano ruleset: il processo PR-only resta quindi una regola operativa da rispettare, non un vincolo attualmente imposto dalle branch rules.
 - Il merge richiede i controlli CI applicabili e l'autorizzazione prevista; non dichiarare un test, CI, merge o retest senza evidenza osservata.
 
-**Prossima azione unica:** avviare P3.2 — formalizzare e dimostrare la procedura di aggiornamento/rollback del checkout applicativo esclusivamente in un clone temporaneo, riutilizzando le evidenze PPO esistenti.
+**Prossima azione unica:** attendere e verificare l'esito dei quattro workflow sulla head PR #433; nessun merge finché i controlli richiesti non sono completati e non è presente l'autorizzazione prevista.

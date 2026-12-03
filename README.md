@@ -30,6 +30,7 @@ Il superamento di test, audit interni o benchmark storici non garantisce risulta
 - [Sicurezza e limiti operativi](#sicurezza-e-limiti-operativi)
 - [Requisiti e piattaforme](#requisiti-e-piattaforme)
 - [Installazione](#installazione)
+- [Aggiornamento e rollback applicativo](#aggiornamento-e-rollback-applicativo)
 - [Configurazione iniziale](#configurazione-iniziale)
 - [Verifiche e preflight](#verifiche-e-preflight)
 - [Avvio operativo Paper](#avvio-operativo-paper)
@@ -263,6 +264,12 @@ Se l'export contiene pacchetti già forniti da Conda, questi devono essere esclu
 Il percorso Intel è stato sottoposto a verifiche mirate in un ambiente pulito. Queste verifiche locali non equivalgono a una verifica CI completa o alla chiusura del finding di sicurezza A02.
 
 ---
+
+## Aggiornamento e rollback applicativo
+
+La procedura per aggiornare il checkout a un commit noto e ripristinare il commit precedente, riallineando le dipendenze dal lock file, è descritta nel runbook [P3.2 — Application Update & Rollback](docs/P3_2_APPLICATION_UPDATE_ROLLBACK.md).
+
+Prima di ogni aggiornamento: fermare i processi STMAA, verificare un working tree pulito, annotare lo SHA completo precedente e revisionare il commit target. Non usare reset/clean per forzare un aggiornamento. Il rollback Git non ripristina database, stato broker, log, configurazioni o modelli. Non sovrascrivere .env, runtime, logs/ o models/ e non aggiornare dipendenze senza il lock file della versione selezionata.
 
 ## Configurazione iniziale
 

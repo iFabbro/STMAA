@@ -1,9 +1,9 @@
 # STMAA — Roadmap operativa
 
-**Versione:** 3.3 — chiusura P3.2 e avvio P3.3 del 3 dicembre 2026  
+**Versione:** 3.4 — chiusura P3.3 del 3 dicembre 2026  
 **Repository:** `iFabbro/STMAA`  
-**Baseline documentale:** main dopo PR #433 — `1cd852b248c2a0ba9babc90500f5c0ef82e0f639`  
-**Ultima PR merged:** [#433 — P3.2 Application Update & Rollback](https://github.com/iFabbro/STMAA/pull/433)  
+**Baseline documentale:** main dopo PR #435 — `8f9c232b0e52cbcdb7067d66773d706e00554295`  
+**Ultima PR merged:** [#435 — SQLite commit lock contention rollback](https://github.com/iFabbro/STMAA/pull/435)  
 **Documentazione tecnica primaria:** [README.md](README.md)  
 **Handoff corrente:** [docs/STMAA_AI_HANDOFF_2026-12-02.md](docs/STMAA_AI_HANDOFF_2026-12-02.md)
 
@@ -18,8 +18,8 @@ La baseline è stata ricostruita dal repository GitHub, non dedotta dalla data s
 | Dato | Evidenza |
 |---|---|
 | Branch di riferimento | `main` |
-| Commit main dopo PR #433 | `1cd852b248c2a0ba9babc90500f5c0ef82e0f639` |
-| Ultimo merge | PR #433, 3 dicembre 2026 |
+| Commit main dopo PR #435 | `8f9c232b0e52cbcdb7067d66773d706e00554295` |
+| Ultimo merge | PR #435, 3 dicembre 2026 |
 | Head PR #431 | `b6894cb4df80140bd87e8ba97082a424d0990d5d` |
 | CI/security PR #431 | 4 workflow completati con `success` sul PR head: CI, Secrets scan, Security Baseline e Security Static Analysis |
 | File tracciati | 276 |
@@ -33,7 +33,7 @@ La PR #426 è documentale: registra la chiusura di P2 sulla base delle prove rac
 |---|---|---|
 | P1 — Distribuzione e caricamento PPO | **CLOSED — PASS** | Checkpoint 1 dicembre: installazione da clone pulito, SHA-256 verificato, vero `PPOAgent.load()` / `stable_baselines3.PPO.load()`, validazione e inferenza deterministica. |
 | P2 — First-run onboarding | **CLOSED — PASS WITH RESIDUAL RISKS** | PR #426; wizard, Doctor 12/12 e Paper preflight 5/5. Residui espliciti nel checkpoint: wizard isolato in root temporanea perché il clone conteneva già `.env`; nessun feed test indipendente dichiarato. |
-| P3 — Affidabilità operativa | **ACTIVE — NEXT TASK: P3.3** | P3.1 chiuso tramite PR #431; P3.2 chiuso tramite PR #433; prossimo task: matrice recovery/failure handling basata sulle evidenze e sui test già esistenti. |
+| P3 — Affidabilità operativa | **ACTIVE — NEXT TASK: P3.4** | P3.1, P3.2 e P3.3 chiusi nei rispettivi perimetri; P3.3: PASS WITH RESIDUAL RISKS, evidenze consolidate sotto. Prossimo task: incident runbook P3.4. |
 | P4 — Validazione Paper controllata | NOT STARTED | Solo dopo P3; mock/offline e preflight prima di qualsiasi test Paper autorizzato. |
 | P5 — Ricerca quantitativa PPO | DEFERRED / FROZEN | Nessun training, tuning o retraining. Serve una decisione quantitativa motivata sulla base del protocollo e delle evidenze A04. |
 
@@ -83,7 +83,7 @@ P3 mantiene esattamente gli scenari già approvati nella roadmap precedente. La 
 | Modello mancante/corrotto | **COVERED IN TEST** | I test PPO verificano manifest, digest, path, symlink, deserializzazione del buffer verificato, salvataggio interrotto e caricamento. Riutilizzare queste prove. |
 | Dati mancanti/obsoleti | **COVERED IN TEST** | Feed e contratti dati applicano controlli su simboli mancanti, sessioni stale, quote non valide e timeout; riutilizzare i test pertinenti. |
 | Timeout e risultati broker ambigui | **COVERED IN MOCK/READ-ONLY SCOPE** | Intent persistiti e riconciliazione idempotente sono coperti da regressioni. Rimane il limite dichiarato: nessuna fault injection completa contro Alpaca reale. |
-| Database/processi bloccati | **PARTIAL** | Lock execution host-local e recovery delle run orfane sono implementati e testati. Va verificato in ambiente temporaneo il comportamento di contesa/errore SQLite e documentata la procedura operatore; nessun test deve coinvolgere il DB runtime. |
+| Database/processi bloccati | **COVERED IN ISOLATED TESTS / CI** | Process identity e orphan recovery coperti dai test lifecycle/restart; contesa SQLite e rollback su commit verificati da test aggiunto con PR #435 e CI verde. Harness separato su DB temporaneo ha riprodotto anche la contesa su `BEGIN IMMEDIATE`. Nessun DB runtime coinvolto. |
 | Gestione incidenti | **GAP** | Non è presente un runbook operativo unico con arresto, conservazione delle prove, verifica dello stato, riconciliazione, escalation e condizioni per la ripresa. |
 
 ### P3.1 — Backup e restore isolati — CLOSED
@@ -117,39 +117,25 @@ Limiti espliciti:
 
 **Esito P3.2:** PASS nel perimetro approvato di procedura documentata e dimostrazione Git isolata; non estendere il risultato all'installazione delle dipendenze o al checkout/runtime reale.
 
-### P3.3 — Recovery e failure handling già implementati — NEXT TASK APPROVED
+### P3.3 — Recovery e failure handling già implementati — CLOSED — PASS WITH RESIDUAL RISKS
 
-**Obiettivo:** consolidare le evidenze di fail-closed/recovery già presenti, riutilizzando i test esistenti e individuando solo eventuali gap reali nelle condizioni P3 approvate.
+**Esito:** i cinque scenari P3.3 sono mappati a evidenze esistenti o a una regressione mirata. Non restano gap bloccanti nel perimetro mock/offline/read-only approvato. Le limitazioni e i controlli non eseguiti restano espliciti.
 
-Perimetro approvato:
-- modello assente/corrotto e manifest non valido;
-- dati assenti/stale e timeout market-data;
-- submission broker ambigua, partial fill e riconciliazione dopo restart;
-- process lock, process identity e recovery delle run orfane;
-- stop sticky e persistenza delle evidenze.
+| Scenario | Comportamento fail-closed atteso | Evidenza riutilizzata | Esito / limite |
+|---|---|---|---|
+| Modello assente/corrotto e manifest non valido | Rifiuto di manifest, path, symlink o digest non verificabili; verifica hash prima della deserializzazione. | `src/tests/test_ppo_agent.py`; `src/tests/test_ppo_artifact_distribution.py`. | **COVERED** — test su manifest/digest/path/symlink e bytes verificati prima del load. |
+| Dati assenti/stale e timeout market-data | Retry limitati; deadline rispettata; dati/quote mancanti o stale impediscono inferenza/esecuzione. | `tests/test_alpaca_feed_retry.py`; `src/tests/test_broker_executor.py`; `src/tests/test_combined_risk_failure_scenarios.py`; `tests/test_paper_soak_production_provider.py`. | **COVERED** — test mock su retry, timeout, deadline, quote non valide e dati insufficienti. Disponibilità del provider esterno non garantita. |
+| Submission broker ambigua, partial fill e riconciliazione dopo restart | Intent irrisolti restano bloccati; partial fill riserva la quantità residua; lookup non riuscito non genera un nuovo invio. | `src/tests/test_restart_order_reconciliation.py`; `src/tests/test_broker_executor.py`. | **COVERED IN MOCK/READ-ONLY SCOPE** — nessuna fault injection completa contro Alpaca reale; non eseguita per i vincoli P3.3. |
+| Process lock, process identity, orphan recovery e contesa SQLite | Identità non verificabile non viene trattata come processo terminato; recovery solo dopo terminazione provata; scrittura SQLite fallita non lascia righe parziali. | `src/tests/test_run_lifecycle.py`; `tests/test_paper_soak_restart_recovery.py`; `src/tests/test_sqlite_logger.py`; PR [#435](https://github.com/iFabbro/STMAA/pull/435), merge `8f9c232b0e52cbcdb7067d66773d706e00554295`. | **COVERED** — PR #435 aggiunge `test_db_connection_rolls_back_on_commit_lock_contention` su DB temporaneo; verifica nessuna riga parziale e scrittura riuscita dopo rilascio lock. CI PR-head `bb8bb608b258b9327877659a76a407ffc1e69397`: CI, Security Static Analysis, Secrets scan e Security Baseline tutti `success`. Harness isolato aggiuntivo ha verificato contesa su `BEGIN IMMEDIATE` e rollback. Nessun test locale pytest eseguito in questa verifica. |
+| Stop sticky e persistenza delle evidenze | Stop non revocato da snapshot sani successivi; evento ripristinato dal log dopo ricreazione del controller; in caso di errore di persistenza il latch resta attivo in memoria. | `tests/test_paper_soak_stop_controller.py`; `tests/test_paper_soak_restart_recovery.py`; `tests/test_paper_soak_production_provider.py`. | **COVERED WITH RESIDUAL RISK** — persistenza/ripristino testati quando SQLite è disponibile; se la scrittura dell'evento fallisce, il latch resta in memoria ma la sua durabilità attraverso un successivo riavvio non è dimostrata. |
 
-Metodo e limiti:
-- costruire la matrice scenario → comportamento fail-closed → test/evidenza → risultato;
-- riutilizzare test/evidenze validi; aggiungere un test solo se l'analisi mostra che una condizione P3 approvata non è coperta;
-- non ripetere intere suite per codice non modificato;
-- mock/offline/read-only, senza broker mutation;
-- nessuna modifica a `.env`, config protette, caps, modelli, runtime, DB o holdout;
-- nessun Live Trading, ordine o accesso operativo al broker.
+**Valutazione dei gap residui**
+- Nessun gap bloccante rispetto ai cinque scenari P3.3 nel perimetro approvato.
+- Fault injection contro Alpaca reale: **NOT TESTED**, esclusa dal perimetro mock/offline/read-only e non necessaria per chiudere P3.3.
+- Durabilità dello stop attraverso un riavvio quando il database non riesce a persistere l'evento: **NOT TESTED**; resta rischio esplicito, non si presume una persistenza che il DB indisponibile non può garantire.
+- Procedura operatore unificata di gestione incidenti: resta il deliverable separato **P3.4**, non un gap da aggiungere retroattivamente a P3.3.
 
-**Uscita P3.3:** matrice completa e supportata da evidenze per gli scenari sopra elencati, con gap e condizioni NOT TESTED dichiarati; nessuna broker mutation.
-
-### P3.3 — Recovery e failure handling già implementati
-
-Riutilizzare i test pertinenti per:
-- modello assente/corrotto e manifest non valido;
-- dati assenti/stale e timeout market-data;
-- submission broker ambigua, partial fill e riconciliazione dopo restart;
-- process lock, process identity e recovery delle run orfane;
-- stop sticky e persistenza delle evidenze.
-
-Aggiungere un test solo se l'analisi del gap mostra che una condizione P3 approvata non è coperta. Non ripetere intere suite per confermare codice non modificato.
-
-**Uscita P3.3:** matrice scenario → comportamento fail-closed → test/evidenza → risultato, senza broker mutation.
+**Uscita P3.3:** soddisfatta — **CLOSED — PASS WITH RESIDUAL RISKS**. Nessuna broker mutation, nessun accesso operativo al broker e nessuna modifica a runtime/DB/configurazione. La chiusura P3.3 non chiude l'intera fase P3: il prossimo task approvato è P3.4 — Incident runbook.
 
 ### P3.4 — Incident runbook
 

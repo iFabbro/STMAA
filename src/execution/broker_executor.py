@@ -3720,7 +3720,15 @@ class BrokerExecutor:
         portfolio_manager = PortfolioManager(
             max_total_exposure_pct=risk_limits["max_portfolio_exposure"]
         )
-        weights, pm_block = portfolio_manager.allocate(weights, portfolio_value, positions, reserved_notional=reserved_notional)
+        if single_order is not None:
+            # The dedicated one-symbol path applies the same per-position and
+            # aggregate caps below; it must not reinterpret omitted symbols as
+            # zero targets through the portfolio-wide allocator.
+            pm_block = None
+        else:
+            weights, pm_block = portfolio_manager.allocate(
+                weights, portfolio_value, positions, reserved_notional=reserved_notional
+            )
         if pm_block:
             self.logger.warning(f"Portfolio manager block: {pm_block}")
 

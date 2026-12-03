@@ -57,7 +57,7 @@ def test_execute_weights_mock(alpaca_env, monkeypatch):
     monkeypatch.setattr(
         executor,
         "_get_prices_from_bars",
-        lambda tickers, feed=None: {
+        lambda tickers: {
             "AAPL": 100.0,
             "GOOGL": 200.0,
             "MSFT": 300.0,
@@ -142,7 +142,7 @@ def test_execute_weights_revalidates_broker_snapshot_before_first_submission(
     monkeypatch.setattr(
         executor,
         "_get_prices_from_bars",
-        lambda tickers, feed=None: {"AAPL": 100.0},
+        lambda tickers: {"AAPL": 100.0},
     )
     monkeypatch.setattr(
         executor.trading_client,
@@ -201,7 +201,7 @@ def test_execute_weights_reconciles_corporate_actions_before_market_data(
     monkeypatch.setattr(
         executor,
         "_get_prices_from_bars",
-        lambda tickers, feed=None: pytest.fail("Market data must not be read after reconciliation failure"),
+        lambda tickers: pytest.fail("Market data must not be read after reconciliation failure"),
     )
     monkeypatch.setattr(
         executor.trading_client,
@@ -238,7 +238,7 @@ def test_execute_weights_fails_closed_without_configured_corporate_action_univer
     monkeypatch.setattr(
         executor,
         "_get_prices_from_bars",
-        lambda tickers, feed=None: pytest.fail("Market data must not be read without a configured universe"),
+        lambda tickers: pytest.fail("Market data must not be read without a configured universe"),
     )
     monkeypatch.setattr(
         executor.trading_client,
@@ -272,7 +272,7 @@ def test_execute_weights_rejects_target_outside_configured_universe(
     monkeypatch.setattr(
         executor,
         "_get_prices_from_bars",
-        lambda tickers, feed=None: pytest.fail("Unconfigured targets must be rejected before market data"),
+        lambda tickers: pytest.fail("Unconfigured targets must be rejected before market data"),
     )
 
     with pytest.raises(RuntimeError, match="outside the configured PPO universe.*MSFT"):
@@ -305,7 +305,7 @@ def test_execute_weights_rejects_unconfigured_existing_holding(
     monkeypatch.setattr(
         executor,
         "_get_prices_from_bars",
-        lambda tickers, feed=None: pytest.fail("External holdings must be rejected before market data"),
+        lambda tickers: pytest.fail("External holdings must be rejected before market data"),
     )
 
     with pytest.raises(RuntimeError, match="outside the configured PPO universe.*SPIN"):
@@ -360,7 +360,7 @@ def test_execute_weights_uses_residual_budget(alpaca_env, monkeypatch):
     monkeypatch.setattr(
         executor,
         "_get_prices_from_bars",
-        lambda tickers, feed=None: {"AAPL": 100.0, "GOOGL": 100.0},
+        lambda tickers: {"AAPL": 100.0, "GOOGL": 100.0},
     )
 
     # The first broker submission raises (the test environment has no valid
@@ -682,7 +682,7 @@ def test_execute_weights_does_not_submit_orders_when_positions_are_unreadable(
             "account_data_fresh": True,
         },
     )
-    monkeypatch.setattr(executor, "_get_prices_from_bars", lambda tickers, feed=None: {"AAPL": 100.0})
+    monkeypatch.setattr(executor, "_get_prices_from_bars", lambda tickers: {"AAPL": 100.0})
     monkeypatch.setattr(executor, "_get_open_orders", lambda: [])
     monkeypatch.setattr(
         executor,
@@ -714,7 +714,7 @@ def test_execute_weights_holds_position_when_target_is_unchanged(alpaca_env, mon
     positions = {"AAPL": {"market_value": 1000.0, "qty": 10.0}}
     monkeypatch.setattr(executor, "get_positions", lambda: positions)
     monkeypatch.setattr(executor, "_get_open_orders", lambda: [])
-    monkeypatch.setattr(executor, "_get_prices_from_bars", lambda tickers, feed=None: {"AAPL": 100.0})
+    monkeypatch.setattr(executor, "_get_prices_from_bars", lambda tickers: {"AAPL": 100.0})
     submitted = []
     monkeypatch.setattr(
         executor.trading_client,
@@ -743,7 +743,7 @@ def test_execute_weights_sells_only_delta_when_target_is_reduced(alpaca_env, mon
     positions = {"AAPL": {"market_value": 1000.0, "qty": 10.0}}
     monkeypatch.setattr(executor, "get_positions", lambda: positions)
     monkeypatch.setattr(executor, "_get_open_orders", lambda: [])
-    monkeypatch.setattr(executor, "_get_prices_from_bars", lambda tickers, feed=None: {"AAPL": 100.0})
+    monkeypatch.setattr(executor, "_get_prices_from_bars", lambda tickers: {"AAPL": 100.0})
     submitted = []
 
     def submit_order(request):
@@ -773,7 +773,7 @@ def test_execute_weights_zero_target_closes_position(alpaca_env, monkeypatch):
     positions = {"AAPL": {"market_value": 200.0, "qty": 2.0}}
     monkeypatch.setattr(executor, "get_positions", lambda: positions)
     monkeypatch.setattr(executor, "_get_open_orders", lambda: [])
-    monkeypatch.setattr(executor, "_get_prices_from_bars", lambda tickers, feed=None: {"AAPL": 100.0})
+    monkeypatch.setattr(executor, "_get_prices_from_bars", lambda tickers: {"AAPL": 100.0})
     submitted = []
 
     def submit_order(request):
@@ -806,7 +806,7 @@ def test_execute_weights_skips_symbol_with_existing_open_order(alpaca_env, monke
         lambda: [SimpleNamespace(symbol="AAPL", qty="10", filled_qty="0",
                                  limit_price=None, notional=None, status="accepted")],
     )
-    monkeypatch.setattr(executor, "_get_prices_from_bars", lambda tickers, feed=None: {"AAPL": 100.0})
+    monkeypatch.setattr(executor, "_get_prices_from_bars", lambda tickers: {"AAPL": 100.0})
     submitted = []
     monkeypatch.setattr(
         executor.trading_client,
@@ -845,7 +845,7 @@ def test_drawdown_risk_gate_does_not_implicitly_liquidate_positions(alpaca_env, 
     positions = {"AAPL": {"market_value": 500.0, "qty": 5.0}}
     monkeypatch.setattr(executor, "get_positions", lambda: positions)
     monkeypatch.setattr(executor, "_get_open_orders", lambda: [])
-    monkeypatch.setattr(executor, "_get_prices_from_bars", lambda tickers, feed=None: {"AAPL": 100.0})
+    monkeypatch.setattr(executor, "_get_prices_from_bars", lambda tickers: {"AAPL": 100.0})
     submitted = []
     monkeypatch.setattr(
         executor.trading_client,
@@ -937,7 +937,7 @@ def test_buy_orders_are_capped_to_verified_buying_power(alpaca_env, monkeypatch)
     })
     monkeypatch.setattr(executor, "get_positions", lambda: {})
     monkeypatch.setattr(executor, "_get_open_orders", lambda: [])
-    monkeypatch.setattr(executor, "_get_prices_from_bars", lambda tickers, feed=None: {"AAPL": 100.0})
+    monkeypatch.setattr(executor, "_get_prices_from_bars", lambda tickers: {"AAPL": 100.0})
     submitted = []
 
     def submit_order(request):
@@ -966,7 +966,7 @@ def test_zero_buying_power_still_allows_risk_reducing_sell(alpaca_env, monkeypat
     positions = {"AAPL": {"market_value": 200.0, "qty": 2.0}}
     monkeypatch.setattr(executor, "get_positions", lambda: positions)
     monkeypatch.setattr(executor, "_get_open_orders", lambda: [])
-    monkeypatch.setattr(executor, "_get_prices_from_bars", lambda tickers, feed=None: {"AAPL": 100.0})
+    monkeypatch.setattr(executor, "_get_prices_from_bars", lambda tickers: {"AAPL": 100.0})
     submitted = []
 
     def submit_order(request):
@@ -1001,7 +1001,7 @@ def test_pending_risk_reduction_blocks_new_exposure_in_same_batch(alpaca_env, mo
     monkeypatch.setattr(executor, "get_positions", lambda: positions.copy())
     monkeypatch.setattr(executor, "_get_open_orders", lambda: [])
     monkeypatch.setattr(
-        executor, "_get_prices_from_bars", lambda tickers, feed=None: {ticker: 100.0 for ticker in tickers}
+        executor, "_get_prices_from_bars", lambda tickers: {ticker: 100.0 for ticker in tickers}
     )
     submitted = []
 
@@ -1036,7 +1036,7 @@ def test_positions_omitted_from_target_weights_are_closed(alpaca_env, monkeypatc
     monkeypatch.setattr(
         executor,
         "_get_prices_from_bars",
-        lambda tickers, feed=None: requested.extend(tickers) or {ticker: 100.0 for ticker in tickers},
+        lambda tickers: requested.extend(tickers) or {ticker: 100.0 for ticker in tickers},
     )
     submitted = []
 
@@ -1072,7 +1072,7 @@ def test_execute_weights_returns_order_when_normal_metrics_export_fails(
     })
     monkeypatch.setattr(executor, "get_positions", lambda: positions.copy())
     monkeypatch.setattr(executor, "_get_open_orders", lambda: [])
-    monkeypatch.setattr(executor, "_get_prices_from_bars", lambda tickers, feed=None: {"AAPL": 100.0})
+    monkeypatch.setattr(executor, "_get_prices_from_bars", lambda tickers: {"AAPL": 100.0})
     submitted = []
 
     def submit_order(request):
@@ -1115,7 +1115,7 @@ def test_zero_buying_power_still_allows_short_cover(alpaca_env, monkeypatch):
     positions = {"AAPL": {"market_value": -500.0, "qty": -5.0}}
     monkeypatch.setattr(executor, "get_positions", lambda: positions.copy())
     monkeypatch.setattr(executor, "_get_open_orders", lambda: [])
-    monkeypatch.setattr(executor, "_get_prices_from_bars", lambda tickers, feed=None: {"AAPL": 100.0})
+    monkeypatch.setattr(executor, "_get_prices_from_bars", lambda tickers: {"AAPL": 100.0})
     submitted = []
 
     def submit_order(request):
@@ -1149,7 +1149,7 @@ def test_execute_weights_aborts_before_any_order_when_required_price_missing(
     })
     monkeypatch.setattr(executor, "get_positions", lambda: {})
     monkeypatch.setattr(executor, "_get_open_orders", lambda: [])
-    monkeypatch.setattr(executor, "_get_prices_from_bars", lambda tickers, feed=None: {"AAPL": 100.0})
+    monkeypatch.setattr(executor, "_get_prices_from_bars", lambda tickers: {"AAPL": 100.0})
     submitted = []
 
     def submit_order(request):
@@ -1282,7 +1282,7 @@ def test_execute_weights_aborts_before_orders_if_open_order_exposure_unknown(
             limit_price=None, notional=None, symbol="UNKNOWN",
         )],
     )
-    monkeypatch.setattr(executor, "_get_prices_from_bars", lambda tickers, feed=None: {})
+    monkeypatch.setattr(executor, "_get_prices_from_bars", lambda tickers: {})
     monkeypatch.setattr(
         executor.trading_client, "submit_order",
         lambda request: submitted.append(request),
@@ -1327,7 +1327,7 @@ def test_execute_weights_preflights_quote_for_risk_forced_position_reduction(
         lambda: {"AAPL": {"market_value": 2000.0, "qty": 20.0}},
     )
     monkeypatch.setattr(executor, "_get_open_orders", lambda: [])
-    monkeypatch.setattr(executor, "_get_prices_from_bars", lambda tickers, feed=None: {})
+    monkeypatch.setattr(executor, "_get_prices_from_bars", lambda tickers: {})
     submitted = []
 
     def submit_order(request):
@@ -1430,7 +1430,7 @@ def test_drawdown_without_explicit_liquidation_does_not_enter_emergency_path(
     })
     monkeypatch.setattr(executor, "_get_open_orders", lambda: [])
     monkeypatch.setattr(executor, "get_positions", lambda: {})
-    monkeypatch.setattr(executor, "_get_prices_from_bars", lambda tickers, feed=None: {})
+    monkeypatch.setattr(executor, "_get_prices_from_bars", lambda tickers: {})
     monkeypatch.setattr(executor, "_get_reserved_notional", lambda *args, **kwargs: 0.0)
     monkeypatch.setattr(executor, "_risk_gate", lambda *args: (10000.0, None))
     monkeypatch.setattr(executor, "_liquidate_all_positions", lambda orders: emergency_calls.append(orders))
@@ -3023,7 +3023,7 @@ def test_execute_weights_sizes_orders_from_verified_equity_not_portfolio_value(
     })
     monkeypatch.setattr(executor, "get_positions", lambda: {})
     monkeypatch.setattr(executor, "_get_open_orders", lambda: [])
-    monkeypatch.setattr(executor, "_get_prices_from_bars", lambda tickers, feed=None: {"AAPL": 100.0})
+    monkeypatch.setattr(executor, "_get_prices_from_bars", lambda tickers: {"AAPL": 100.0})
     submitted = []
 
     def submit_order(request):
@@ -3111,7 +3111,7 @@ def test_drawdown_breaker_does_not_liquidate_without_explicit_request(
     )
     monkeypatch.setattr(
         executor, "_get_prices_from_bars",
-        lambda tickers, feed=None: pytest.fail("Non-liquidating circuit breaker must not fetch prices"),
+        lambda tickers: pytest.fail("Non-liquidating circuit breaker must not fetch prices"),
     )
 
     result = executor.execute_weights(PortfolioWeights(
@@ -3294,7 +3294,7 @@ def test_execute_weights_metrics_use_post_execution_equity_without_duplicate_bas
     monkeypatch.setattr(executor, "get_account_status", lambda: next(snapshots))
     monkeypatch.setattr(executor, "get_positions", lambda: {})
     monkeypatch.setattr(executor, "_get_open_orders", lambda: [])
-    monkeypatch.setattr(executor, "_get_prices_from_bars", lambda tickers, feed=None: {"AAPL": 100.0})
+    monkeypatch.setattr(executor, "_get_prices_from_bars", lambda tickers: {"AAPL": 100.0})
     monkeypatch.setattr(
         executor.trading_client, "submit_order",
         lambda request: SimpleNamespace(id="post-equity-order", status="accepted"),
@@ -3339,7 +3339,7 @@ def test_execute_weights_does_not_append_metrics_when_post_snapshot_is_stale(
     monkeypatch.setattr(executor, "get_account_status", lambda: next(snapshots))
     monkeypatch.setattr(executor, "get_positions", lambda: {})
     monkeypatch.setattr(executor, "_get_open_orders", lambda: [])
-    monkeypatch.setattr(executor, "_get_prices_from_bars", lambda tickers, feed=None: {"AAPL": 100.0})
+    monkeypatch.setattr(executor, "_get_prices_from_bars", lambda tickers: {"AAPL": 100.0})
     monkeypatch.setattr(
         executor.trading_client, "submit_order",
         lambda request: SimpleNamespace(id="post-equity-stale-order", status="accepted"),
@@ -3460,7 +3460,7 @@ def test_stale_positions_with_partial_fill_reserves_full_order_exposure(
     monkeypatch.setattr(executor, "_get_open_orders", lambda: [partial_order])
     monkeypatch.setattr(
         executor, "_get_prices_from_bars",
-        lambda tickers, feed=None: {"AAPL": 100.0, "MSFT": 600.0},
+        lambda tickers: {"AAPL": 100.0, "MSFT": 600.0},
     )
     monkeypatch.setattr(
         executor.trading_client,
@@ -3749,7 +3749,7 @@ def test_ambiguous_submission_survives_restart_and_blocks_duplicate_order(
     })
     monkeypatch.setattr(executor, "get_positions", lambda: {})
     monkeypatch.setattr(executor, "_get_open_orders", lambda: [])
-    monkeypatch.setattr(executor, "_get_prices_from_bars", lambda tickers, feed=None: {"AAPL": 100.0})
+    monkeypatch.setattr(executor, "_get_prices_from_bars", lambda tickers: {"AAPL": 100.0})
 
     submitted = []
 
@@ -3813,7 +3813,7 @@ def test_accepted_submission_state_write_failure_persists_unresolved_intent_acro
     })
     monkeypatch.setattr(executor, "get_positions", lambda: {})
     monkeypatch.setattr(executor, "_get_open_orders", lambda: [])
-    monkeypatch.setattr(executor, "_get_prices_from_bars", lambda tickers, feed=None: {"AAPL": 100.0})
+    monkeypatch.setattr(executor, "_get_prices_from_bars", lambda tickers: {"AAPL": 100.0})
 
     submitted = []
     accepted_order = {}
@@ -3897,7 +3897,7 @@ def test_failed_pre_submission_state_write_never_sends_rebalance_order(
     })
     monkeypatch.setattr(executor, "get_positions", lambda: {})
     monkeypatch.setattr(executor, "_get_open_orders", lambda: [])
-    monkeypatch.setattr(executor, "_get_prices_from_bars", lambda tickers, feed=None: {"AAPL": 100.0})
+    monkeypatch.setattr(executor, "_get_prices_from_bars", lambda tickers: {"AAPL": 100.0})
 
     submitted = []
     monkeypatch.setattr(
@@ -3949,7 +3949,7 @@ def test_unpriced_existing_position_blocks_new_orders_even_with_fresh_target_quo
     # The quote adapter omits MSFT because its quote is stale or unavailable,
     # while AAPL has a valid quote for the proposed new position.
     monkeypatch.setattr(
-        executor, "_get_prices_from_bars", lambda tickers, feed=None: {"AAPL": 100.0}
+        executor, "_get_prices_from_bars", lambda tickers: {"AAPL": 100.0}
     )
     submitted = []
 

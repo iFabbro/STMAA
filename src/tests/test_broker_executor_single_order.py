@@ -1,3 +1,4 @@
+import argparse
 from contextlib import nullcontext
 
 import pytest
@@ -89,5 +90,5 @@ def test_p4_2_cli_notional_is_capped_at_ten_usd():
     from decimal import Decimal
 
     assert _parse_notional("10.00") == Decimal("10.00")
-    with pytest.raises(Exception, match="no greater than"):
+    with pytest.raises(argparse.ArgumentTypeError, match="no greater than"):
         _parse_notional("10.01")

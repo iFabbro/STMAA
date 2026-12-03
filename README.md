@@ -248,6 +248,7 @@ python -m pip install --require-hashes --no-deps -r /tmp/stmaa-intel-requirement
 ```
 
 Installare Stable-Baselines3 senza risolvere nuovamente le sue dipendenze:
+
 ```bash
 python -m pip install --no-deps stable-baselines3==2.3.2
 ```
@@ -504,6 +505,7 @@ Il training utilizza dati storici autenticati Alpaca SIP. Non equivale al ciclo 
 Non eseguire PPO tuning, optimization o retraining sulla base dei risultati storici senza una decisione esplicita e senza rispettare i gate del programma.
 
 ---
+
 ## Walk-forward e benchmark
 
 ### Walk-forward

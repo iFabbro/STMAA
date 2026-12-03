@@ -31,6 +31,7 @@ Il superamento di test, audit interni o benchmark storici non garantisce risulta
 - [Requisiti e piattaforme](#requisiti-e-piattaforme)
 - [Installazione](#installazione)
 - [Aggiornamento e rollback applicativo](#aggiornamento-e-rollback-applicativo)
+- [Gestione incidenti](#gestione-incidenti)
 - [Configurazione iniziale](#configurazione-iniziale)
 - [Verifiche e preflight](#verifiche-e-preflight)
 - [Avvio operativo Paper](#avvio-operativo-paper)
@@ -270,6 +271,14 @@ Il percorso Intel è stato sottoposto a verifiche mirate in un ambiente pulito. 
 La procedura per aggiornare il checkout a un commit noto e ripristinare il commit precedente, riallineando le dipendenze dal lock file, è descritta nel runbook [P3.2 — Application Update & Rollback](docs/P3_2_APPLICATION_UPDATE_ROLLBACK.md).
 
 Prima di ogni aggiornamento: fermare i processi STMAA, verificare un working tree pulito, annotare lo SHA completo precedente e revisionare il commit target. Non usare reset/clean per forzare un aggiornamento. Il rollback Git non ripristina database, stato broker, log, configurazioni o modelli. Non sovrascrivere .env, runtime, logs/ o models/ e non aggiornare dipendenze senza il lock file della versione selezionata.
+
+## Gestione incidenti
+
+Il runbook [P3.4 — Incident Runbook](docs/P3_4_INCIDENT_RUNBOOK.md) definisce le azioni dell'operatore in caso di dati mancanti/stale, submission broker ambigue, modello o manifest non verificabile, problemi SQLite/persistenza e processi o lock non risolvibili.
+
+Regola primaria: mantenere il sistema fail-closed, non ripetere submission ambigue, non cancellare lock o database e non riprendere automaticamente. Preservare log, SQLite e broker state prima di intervenire. Lo stato locale non equivale allo stato corrente del broker; backup/restore non riconcilia il broker e non autorizza il riavvio del trading loop.
+
+Il restore P3.1 deve essere validato in una destinazione isolata. Nessuna procedura P3 autorizza broker mutation o Live Trading.
 
 ## Configurazione iniziale
 

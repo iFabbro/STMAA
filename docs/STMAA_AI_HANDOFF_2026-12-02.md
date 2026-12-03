@@ -1,16 +1,16 @@
 # STMAA — AI Handoff & Continuity
 
-**Aggiornato:** 2 dicembre 2026  
+**Aggiornato:** 3 dicembre 2026  
 **Repository:** `iFabbro/STMAA`  
-**Baseline main verificata:** `b831c7be904a9493e9bc00e162f876bfb8746913`  
-**Ultima PR merged:** [#431 — P3.1](https://github.com/iFabbro/STMAA/pull/431)  
+**Baseline main dopo PR #432:** `7d5edb69ef7abdf5870c54d71c945253c502c28a`  
+**Ultima PR merged:** [#432 — P3.1 closeout e P3.2 next task](https://github.com/iFabbro/STMAA/pull/432)  
 **Roadmap corrente:** [ROADMAP.md](../ROADMAP.md)
 
 ## 1. Stato corrente
 
 - P1 — PPO distribution/load da clone pulito: **PASS**, evidenza in `docs/STMAA_CHECKPOINT_2026-12-01.md`.
 - P2 — First-run onboarding: **CLOSED — PASS WITH RESIDUAL RISKS**, registrato dalla PR #426.
-- P3 — Affidabilità operativa: **ACTIVE — NEXT TASK: P3.2**.
+- P3 — Affidabilità operativa: **ACTIVE — P3.2 implementato su branch dedicato; PR/CI pending**.
 - P4 — Validazione Paper controllata: non iniziata.
 - P5 — Ricerca quantitativa PPO: congelata; nessun training/tuning/retraining.
 
@@ -45,7 +45,7 @@ Limiti P3.1 da preservare:
 - Il restore non avvia il trading loop e non autorizza operazioni broker; eventuale ripresa richiede preflight/reconciliation read-only separati.
 - Nessun broker access, ordine, mutazione Paper o Live Trading.
 
-### Prossimo task approvato: P3.2 — Update & rollback del checkout applicativo
+### P3.2 — Update & rollback del checkout applicativo: evidenza raccolta
 
 Perimetro:
 - Riutilizzare l'installer PPO e i test di rollback del manifest esistenti; non riscriverli.
@@ -56,7 +56,13 @@ Perimetro:
 
 Criterio di uscita: procedura riproducibile, con identificazione del commit precedente e verifica del ripristino in clone isolato.
 
-**Unica prossima azione:** avviare P3.2 con ricognizione mirata delle procedure e dei test già esistenti, senza eseguire update/rollback sul checkout reale.
+**Evidenza P3.2 del 3 dicembre 2026:** aggiunto il runbook `docs/P3_2_APPLICATION_UPDATE_ROLLBACK.md` e collegato dal README. L'utente ha dimostrato il checkout iniziale `ccd49ef27d735b6fc7cd17decb734760ad743efc`, l'aggiornamento a `7d5edb69ef7abdf5870c54d71c945253c502c28a` e il rollback al commit iniziale nel clone temporaneo `/tmp/STMAA-P3.2-validation`; la verifica finale ha restituito il commit iniziale e nessun output da `git status --short`.
+
+La dimostrazione copre Git checkout update/rollback isolato. Non sono state installate dipendenze e non sono stati aggiornati/testati il checkout reale o il runtime. Nessuna modifica a `.env`, config, DB, logs, models, stato Paper o broker. La procedura documenta il riallineamento dipendenze dai lock file per le piattaforme supportate. I test PPO di rollback del manifest restano evidenza distinta e riutilizzata, non equivalgono al rollback del codice applicativo.
+
+Branch: `p3-2-update-rollback-20261203`. Modifiche documentali: nuovo runbook P3.2, README, ROADMAP e questo handoff. Stato: review diff e apertura PR ancora da completare; CI non ancora eseguita.
+
+**Unica prossima azione:** verificare il diff del branch P3.2 e aprire la PR dedicata; poi controllare i workflow CI applicabili prima di proporre il merge.
 
 ## 4. Evidenze da riutilizzare — non ripetere senza trigger
 
@@ -92,4 +98,4 @@ GitHub riporta `main.protected=false` e nessun ruleset: rispettare comunque il p
 
 ## 7. Continuità
 
-Usare `ROADMAP.md` versione 3.0 come riferimento operativo del prodotto e questo handoff per la continuità. Il vecchio handoff del 1 dicembre resta storico. Nessun test o controllo locale è stato eseguito durante questo rebaseline; sono state analizzate fonti GitHub, codice, test, documentazione e check CI già disponibili.
+Usare `ROADMAP.md` versione 3.2 come riferimento operativo del prodotto e questo handoff per la continuità. Il vecchio handoff del 1 dicembre resta storico. Nessun test o controllo locale è stato eseguito durante questo rebaseline; sono state analizzate fonti GitHub, codice, test, documentazione e check CI già disponibili.

@@ -584,7 +584,7 @@ class AlpacaFeed:
     # Snapshot live (prezzi correnti per hub.py)
     # ------------------------------------------------------------------
 
-    def get_latest_quotes(self, tickers: List[str], now=None) -> dict:
+    def get_latest_quotes(self, tickers: List[str], now=None, feed=None) -> dict:
         """Return quote telemetry with separate monitoring and execution decisions.
 
         Monitoring freshness accommodates delayed SIP (default 1,200 seconds).
@@ -593,7 +593,10 @@ class AlpacaFeed:
         Monitoring flags remain descriptive and never override execution eligibility.
         The optional now argument exists for deterministic tests.
         """
-        request = StockLatestQuoteRequest(symbol_or_symbols=tickers, feed=DATA_QUOTE_FEED)
+        selected_feed = DATA_QUOTE_FEED if feed is None else feed
+        if selected_feed not in {"sip", "iex", "delayed_sip"}:
+            raise ValueError(f"Unsupported stock quote feed: {selected_feed!r}")
+        request = StockLatestQuoteRequest(symbol_or_symbols=tickers, feed=selected_feed)
         try:
             quotes = self.client.get_stock_latest_quote(request)
         except Exception as e:

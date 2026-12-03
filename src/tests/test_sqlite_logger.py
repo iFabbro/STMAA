@@ -125,6 +125,53 @@ def test_db_connection_rolls_back_on_keyboard_interrupt(tmp_path):
     assert count == 0
 
 
+def test_db_connection_rolls_back_on_commit_lock_contention(tmp_path, monkeypatch):
+    database = tmp_path / "stmaa.db"
+    real_connect = sqlite3.connect
+    setup_conn = real_connect(database)
+    setup_conn.execute("CREATE TABLE records (value TEXT NOT NULL)")
+    setup_conn.close()
+
+    reader = real_connect(database, timeout=0.05)
+    reader.execute("BEGIN")
+    reader.execute("SELECT value FROM records").fetchall()
+
+    monkeypatch.setattr(
+        sqlite_logger.sqlite3,
+        "connect",
+        lambda path: real_connect(path, timeout=0.05),
+    )
+
+    try:
+        with pytest.raises(sqlite3.OperationalError, match="locked"):
+            with db_conn(database) as conn:
+                conn.execute(
+                    "INSERT INTO records (value) VALUES (?)", ("partial",)
+                )
+    finally:
+        reader.rollback()
+        reader.close()
+
+    with real_connect(database) as verify_conn:
+        values = verify_conn.execute(
+            "SELECT value FROM records ORDER BY rowid"
+        ).fetchall()
+
+    assert values == []
+
+    with db_conn(database) as conn:
+        conn.execute(
+            "INSERT INTO records (value) VALUES (?)", ("after-release",)
+        )
+
+    with real_connect(database) as verify_conn:
+        values = verify_conn.execute(
+            "SELECT value FROM records ORDER BY rowid"
+        ).fetchall()
+
+    assert values == [("after-release",)]
+
+
 def test_db_connection_closes_when_foreign_key_setup_fails(tmp_path, monkeypatch):
     class FailingConnection:
         closed = False

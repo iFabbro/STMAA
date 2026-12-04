@@ -237,3 +237,37 @@ def test_execution_contract_rejects_spread_above_two_percent():
     assert result["quality_status"] == "wide_spread"
     assert result["execution_eligible"] is False
     assert result["execution_status"] == "wide_spread"
+
+
+def test_missing_symbol_quote_returns_complete_fail_closed_contract():
+    feed = object.__new__(AlpacaFeed)
+
+    class Client:
+        def get_stock_latest_quote(self, request):
+            return {}
+
+    feed.client = Client()
+    feed._get_prev_close = lambda tickers, quote_timestamps=None: {}
+    result = feed.get_latest_quotes(
+        ["AAPL"], now=pd.Timestamp("2026-11-09T15:00:00Z"), feed="iex"
+    )["AAPL"]
+
+    assert result["quality_status"] == "missing"
+    assert result["quote_validation_reason"] == "symbol_missing_from_quote_response"
+    assert result["execution_eligible"] is False
+    assert result["execution_status"] == "quote_unavailable"
+    assert result["execution_max_age_seconds"] == EXECUTION_MAX_AGE_SECONDS
+
+
+def test_invalid_quote_exposes_specific_validation_reason_and_stays_blocked():
+    result = _quote_feed(
+        {"AAPL": SimpleNamespace(
+            bid_price=0.0, ask_price=100.1,
+            timestamp=pd.Timestamp("2026-11-09T14:59:00Z"))},
+        "2026-11-09T15:00:00Z",
+    )["AAPL"]
+
+    assert result["quality_status"] == "invalid"
+    assert result["quote_validation_reason"] == "non_positive_bid"
+    assert result["execution_eligible"] is False
+    assert result["execution_status"] == "quote_unavailable"

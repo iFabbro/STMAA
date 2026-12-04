@@ -169,3 +169,11 @@ Le PR [#441](https://github.com/iFabbro/STMAA/pull/441), [#442](https://github.c
 - Nessuna modifica a .env, configurazione, cap, modello, runtime o stato broker.
 
 Report dettagliato: docs/P4_2_OPERATIONAL_PAPER_VALIDATION_2026-12-04.md.
+
+## 10. Follow-up quote AAPL — PR #447 (4 dicembre 2026)
+
+PR #447 apre una remediation circoscritta per rendere distinguibili le cause di quote assente/non valida e impedire che il rifiuto del provider venga perso nei log di execution. I casi diagnostici includono simbolo assente dalla risposta, bid/ask assenti o non validi, mercato incrociato e timestamp mancante/naive.
+
+Il broker executor rispetta execution_eligible=false e registra execution_status/quote_validation_reason; mantiene comunque i propri controlli locali su prezzo, timestamp, spread e freshness. Nessuna soglia è stata allentata; nessun feed delayed/stale è usato per execution.
+
+Il test end-to-end fail-closed ora accetta l'argomento feed=iex nel mock e include il caso di rifiuto esplicito del provider. Sono stati aggiunti test mirati per risposta senza simbolo e bid non positivo. CI sul head aggiornato e retest sono ancora in corso al momento dell'apertura di questa nota. P4.2 resta BLOCKED; nessuna autorizzazione per retry o broker mutation è implicata.

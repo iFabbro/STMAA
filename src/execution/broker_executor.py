@@ -4152,6 +4152,15 @@ class BrokerExecutor:
                 quote = quotes.get(ticker)
                 if not isinstance(quote, dict):
                     continue
+                if quote.get("execution_eligible") is False:
+                    self.logger.warning(
+                        "Rejecting execution-ineligible market quote for %s "
+                        "(status=%s, reason=%s)",
+                        ticker,
+                        quote.get("execution_status", "ineligible"),
+                        quote.get("quote_validation_reason") or quote.get("quality_status", "unknown"),
+                    )
+                    continue
                 try:
                     price = float(quote.get("price"))
                     raw_timestamp = quote.get("timestamp")

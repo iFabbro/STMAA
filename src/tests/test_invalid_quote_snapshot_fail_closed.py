@@ -58,6 +58,17 @@ def isolated_executor(monkeypatch, tmp_path):
             {"price": 100.0, "timestamp": None},
             id="missing-timestamp",
         ),
+        pytest.param(
+            {
+                "price": 100.0,
+                "timestamp": "2026-10-28T18:00:00+00:00",
+                "spread_pct": 0.1,
+                "execution_eligible": False,
+                "execution_status": "quote_unavailable",
+                "quote_validation_reason": "missing_bid",
+            },
+            id="provider-explicitly-rejects-quote",
+        ),
     ],
 )
 def test_invalid_quote_snapshot_blocks_target_execution_without_submission(
@@ -68,7 +79,7 @@ def test_invalid_quote_snapshot_blocks_target_execution_without_submission(
     monkeypatch.setattr(
         executor.alpaca_feed,
         "get_latest_quotes",
-        lambda tickers: {"AAPL": quote},
+        lambda tickers, **kwargs: {"AAPL": quote},
     )
     monkeypatch.setattr(
         executor.trading_client,

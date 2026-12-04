@@ -259,3 +259,14 @@ Lo snapshot Alpaca Paper read-only ha mostrato una posizione AAPL LONG derivante
 La riconciliazione locale dedicata non è stata completata: lo script read-only disponibile accetta schema 1, mentre `logs/execution/broker_state.json` usa schema 2. Nessun workaround o modifica al file di stato è stato applicato. Le evidenze non includono una ricerca broker temporalmente filtrata per escludere in assoluto ogni ordine del 4 dicembre; si registra quindi l'arresto pre-submission osservato e lo snapshot disponibile, senza affermazioni più ampie.
 
 **Decisione e vincoli:** l'autorizzazione singola P4.2 è consumata. Nessun retry, nuovo ordine, cancel, replace, SELL, close o liquidazione è autorizzato. Un eventuale test futuro richiede una nuova autorizzazione esplicita, separata e specifica. P4.1 resta PASS; P5 resta congelata. Report: [`docs/P4_2_OPERATIONAL_PAPER_VALIDATION_2026-12-04.md`](docs/P4_2_OPERATIONAL_PAPER_VALIDATION_2026-12-04.md).
+
+### Follow-up tecnico — disponibilità e validazione quote AAPL (PR #447)
+
+La PR [#447](https://github.com/iFabbro/STMAA/pull/447) è stata aperta il 4 dicembre per migliorare la diagnosi delle quote senza modificare il contratto di sicurezza:
+
+- Il provider distingue quote mancanti da bid/ask assenti, non numerici/non finiti/non positivi, mercato incrociato e timestamp mancante/naive.
+- Il payload del simbolo assente espone i campi di eleggibilità execution e resta esplicitamente non eleggibile.
+- Il broker executor registra e rispetta un rifiuto esplicito del provider (execution_eligible=false), senza fallback.
+- Il test fail-closed è stato corretto affinché il mock accetti feed=iex e attraversi davvero il percorso testato.
+
+Le soglie di freshness (300 s), tolleranza timestamp futuro (30 s) e spread (2%) restano invariate. Nessun fallback delayed/stale, nessuna broker operation e nessun nuovo ordine. PR aperta; CI/retest sul nuovo head in corso. P4.2 resta BLOCKED finché la correzione non è integrata e verificata; questo lavoro non costituisce una nuova autorizzazione Paper.

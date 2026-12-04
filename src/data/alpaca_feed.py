@@ -628,24 +628,39 @@ class AlpacaFeed:
                     "price": 0.0, "change_pct": 0.0, "timestamp": None,
                     "quote_age_seconds": None, "spread": None, "spread_pct": None,
                     "quality_status": "missing", "quality_flags": ["missing"],
+                    "quote_validation_reason": "symbol_missing_from_quote_response",
+                    "monitoring_max_age_seconds": QUOTE_MAX_AGE_SECONDS,
+                    "execution_max_age_seconds": EXECUTION_MAX_AGE_SECONDS,
+                    "execution_max_spread_pct": QUOTE_WIDE_SPREAD_PCT,
+                    "execution_eligible": False,
+                    "execution_status": "quote_unavailable",
                 }
                 continue
             try:
-                bid = float(q.bid_price)
-                ask = float(q.ask_price)
+                raw_bid = getattr(q, "bid_price", None)
+                raw_ask = getattr(q, "ask_price", None)
                 quote_time = getattr(q, "timestamp", None)
-                if (
-                    not np.isfinite(bid)
-                    or not np.isfinite(ask)
-                    or bid <= 0
-                    or ask <= 0
-                    or ask < bid
-                    or quote_time is None
-                ):
-                    raise ValueError("quote has invalid bid/ask or missing timestamp")
+                if raw_bid is None:
+                    raise ValueError("missing_bid")
+                if raw_ask is None:
+                    raise ValueError("missing_ask")
+                bid = float(raw_bid)
+                ask = float(raw_ask)
+                if not np.isfinite(bid):
+                    raise ValueError("non_finite_bid")
+                if not np.isfinite(ask):
+                    raise ValueError("non_finite_ask")
+                if bid <= 0:
+                    raise ValueError("non_positive_bid")
+                if ask <= 0:
+                    raise ValueError("non_positive_ask")
+                if ask < bid:
+                    raise ValueError("crossed_market")
+                if quote_time is None:
+                    raise ValueError("missing_timestamp")
                 parsed_timestamp = pd.Timestamp(quote_time)
                 if parsed_timestamp.tzinfo is None:
-                    raise ValueError("quote timestamp must be timezone-aware")
+                    raise ValueError("naive_timestamp")
                 parsed_timestamp = parsed_timestamp.tz_convert("UTC")
                 current_time = pd.Timestamp.now(tz="UTC") if now is None else pd.Timestamp(now)
                 if current_time.tzinfo is None:
@@ -685,12 +700,15 @@ class AlpacaFeed:
                     "quality_status": status,
                     "quality_flags": flags,
                 }
-            except (TypeError, ValueError, OverflowError) as exc:
-                logger.warning("Invalid latest quote for %s: %s", ticker, exc)
+            except (AttributeError, TypeError, ValueError, OverflowError) as exc:
+                reason = str(exc) or type(exc).__name__
+                logger.warning("Invalid latest quote for %s: %s", ticker, reason)
                 result[ticker] = {
                     "price": 0.0, "change_pct": 0.0, "timestamp": None,
                     "quote_age_seconds": None, "spread": None, "spread_pct": None,
-                    "quality_status": "invalid", "quality_flags": ["invalid"],
+                    "quality_status": "invalid",
+                    "quality_flags": ["invalid", reason],
+                    "quote_validation_reason": reason,
                 }
 
         # Publish a separate fail-closed execution decision for every quote.

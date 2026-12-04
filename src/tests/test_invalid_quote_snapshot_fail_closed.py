@@ -68,7 +68,7 @@ def test_invalid_quote_snapshot_blocks_target_execution_without_submission(
     monkeypatch.setattr(
         executor.alpaca_feed,
         "get_latest_quotes",
-        lambda tickers: {"AAPL": quote},
+        lambda tickers, **kwargs: {"AAPL": quote},
     )
     monkeypatch.setattr(
         executor.trading_client,

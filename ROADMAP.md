@@ -1,9 +1,9 @@
 # STMAA — Roadmap operativa
 
-**Versione:** 4.0 — esito P4.2 registrato come BLOCKED (4 dicembre 2026)  
+**Versione:** 4.1 — sequenza tecnica PR #445–#454 e CI registrate (5 dicembre 2026)  
 **Repository:** `iFabbro/STMAA`  
-**Baseline documentale:** commit osservato prima della documentazione — `835db19d07b5e2639c3e33e6f9b4e0fce63cbbe5`  
-**Ultime PR merged rilevanti:** [#441 — P4.2 definition](https://github.com/iFabbro/STMAA/pull/441), [#442 — one-shot Paper BUY](https://github.com/iFabbro/STMAA/pull/442), [#443 — configured universe guard](https://github.com/iFabbro/STMAA/pull/443), [#444 — real-time IEX execution quotes](https://github.com/iFabbro/STMAA/pull/444)  
+**Baseline main aggiornata:** `87c8722370f39ed2130ffd2bb8008349bf5566cd` (merge PR #454)  
+**Ultime PR merged rilevanti:** sequenza [#445–#454](https://github.com/iFabbro/STMAA/pulls?q=is%3Apr+is%3Amerged+445..454); ultimo merge [#454](https://github.com/iFabbro/STMAA/pull/454)  
 **Documentazione tecnica primaria:** [README.md](README.md)  
 **Handoff corrente:** [docs/STMAA_AI_HANDOFF_2026-12-02.md](docs/STMAA_AI_HANDOFF_2026-12-02.md)
 
@@ -18,8 +18,8 @@ La baseline è stata ricostruita dal repository GitHub, non dedotta dalla data s
 | Dato | Evidenza |
 |---|---|
 | Branch di riferimento | `main` |
-| Commit main dopo PR #440 | `c43c81235d4bebb51776af2f527b47781b5ad4b6` |
-| Ultimo merge rilevante | PR #440, 3 dicembre 2026 |
+| Commit main dopo PR #454 | `87c8722370f39ed2130ffd2bb8008349bf5566cd` |
+| Ultimo merge rilevante | PR #454, 4 dicembre 2026 |
 | Head PR #431 | `b6894cb4df80140bd87e8ba97082a424d0990d5d` |
 | CI/security PR #431 | 4 workflow completati con `success` sul PR head: CI, Secrets scan, Security Baseline e Security Static Analysis |
 | File tracciati | 276 |
@@ -229,7 +229,7 @@ Queste PR non autorizzano workstream paralleli. La loro chiusura o eventuale agg
 - La protezione GitHub di `main` risulta disabilitata e non risultano ruleset: il processo PR-only resta quindi una regola operativa da rispettare, non un vincolo attualmente imposto dalle branch rules.
 - Il merge richiede i controlli CI applicabili e l'autorizzazione prevista; non dichiarare un test, CI, merge o retest senza evidenza osservata.
 
-**Prossima azione unica:** completare il gate di autorizzazione specifica per P4.2. La preparazione tecnica è completata; non eseguire preflight broker o submission finché l'autorizzazione non definisce simbolo, lato, tipo ordine, notional/quantità massimi, finestra e permessi separati per eventuale cancellazione. P4.1 resta PASS e non va ripetuto.
+**Prossima azione unica:** mantenere P4.2 in BLOCKED. Non eseguire preflight, accessi o operazioni broker. Un eventuale futuro test Paper potrà essere considerato solo dopo una nuova autorizzazione esplicita, separata e specifica dell'utente; la precedente autorizzazione one-shot è consumata. P4.1 resta PASS e non va ripetuto.
 
 
 ## P4.2 — Operational Paper Validation
@@ -260,13 +260,23 @@ La riconciliazione locale dedicata non è stata completata: lo script read-only 
 
 **Decisione e vincoli:** l'autorizzazione singola P4.2 è consumata. Nessun retry, nuovo ordine, cancel, replace, SELL, close o liquidazione è autorizzato. Un eventuale test futuro richiede una nuova autorizzazione esplicita, separata e specifica. P4.1 resta PASS; P5 resta congelata. Report: [`docs/P4_2_OPERATIONAL_PAPER_VALIDATION_2026-12-04.md`](docs/P4_2_OPERATIONAL_PAPER_VALIDATION_2026-12-04.md).
 
-### Follow-up tecnico — disponibilità e validazione quote AAPL (PR #447)
+### Sequenza tecnica PR #445–#454 — verificata su GitHub (3–4 dicembre 2026)
 
-La PR [#447](https://github.com/iFabbro/STMAA/pull/447) è stata aperta il 4 dicembre per migliorare la diagnosi delle quote senza modificare il contratto di sicurezza:
+Tutte le PR #445–#454 risultano merged su `main`. Per ciascun PR head GitHub espone quattro workflow completati con `success`: **CI**, **Secrets scan**, **Security Baseline** e **Security Static Analysis** (40/40 workflow complessivi).
 
-- Il provider distingue quote mancanti da bid/ask assenti, non numerici/non finiti/non positivi, mercato incrociato e timestamp mancante/naive.
-- Il payload del simbolo assente espone i campi di eleggibilità execution e resta esplicitamente non eleggibile.
-- Il broker executor registra e rispetta un rifiuto esplicito del provider (execution_eligible=false), senza fallback.
-- Il test fail-closed è stato corretto affinché il mock accetti feed=iex e attraversi davvero il percorso testato.
+| PR | Modifica registrata |
+|---|---|
+| [#445](https://github.com/iFabbro/STMAA/pull/445) | Documenta il completamento della preparazione tecnica P4.2 e il successivo stato operativo BLOCKED. |
+| [#446](https://github.com/iFabbro/STMAA/pull/446) | Stabilizza l'harness del test di concorrenza macOS Intel e registra il blocco P4.2, distinguendo la posizione FILLED del 3 dicembre dal tentativo del 4 dicembre. |
+| [#447](https://github.com/iFabbro/STMAA/pull/447) | Migliora diagnosi e propagazione dei motivi di quote AAPL assenti/non valide; mantiene fail-closed e nessun fallback. |
+| [#448](https://github.com/iFabbro/STMAA/pull/448) | Parametrizza i test di validazione quote e di eleggibilità execution sull'universo di sette simboli configurati. |
+| [#449](https://github.com/iFabbro/STMAA/pull/449) | Verifica l'isolamento multi-symbol: quote mancanti o bid invalidi non contaminano gli altri simboli. |
+| [#450](https://github.com/iFabbro/STMAA/pull/450) | Verifica che il feed execution richiesto sia esplicitamente IEX per tutti e sette i simboli. |
+| [#451](https://github.com/iFabbro/STMAA/pull/451) | Accetta il drift di prezzo su una nuova quote IEX valida e aggiorna il quantity sizing prima della submission, mantenendo i gate esistenti. |
+| [#452](https://github.com/iFabbro/STMAA/pull/452) | Supporta schema broker-state v1 e v2 nella riconciliazione read-only; versioni non valide restano fail-closed. |
+| [#453](https://github.com/iFabbro/STMAA/pull/453) | Normalizza i prezzi BUY LIMIT agli incrementi Alpaca e ricalcola la quantità; non introduce retry o altre operazioni broker. |
+| [#454](https://github.com/iFabbro/STMAA/pull/454) | Classifica i rifiuti HTTP 422 solo dopo riconciliazione per client_order_id; gli esiti ambigui mantengono l'intent irrisolto. |
 
-Le soglie di freshness (300 s), tolleranza timestamp futuro (30 s) e spread (2%) restano invariate. Nessun fallback delayed/stale, nessuna broker operation e nessun nuovo ordine. PR aperta; CI/retest sul nuovo head in corso. P4.2 resta BLOCKED finché la correzione non è integrata e verificata; questo lavoro non costituisce una nuova autorizzazione Paper.
+Merge finale della sequenza: PR #454, commit `87c8722370f39ed2130ffd2bb8008349bf5566cd`. Nessuna di queste evidenze CI equivale a un test Paper end-to-end o a una nuova autorizzazione broker.
+
+**Confini invariati:** P4.2 resta **BLOCKED** e l'autorizzazione one-shot è consumata. Nessun nuovo ordine, retry, cancel, replace, SELL, close, liquidazione, preflight o altra broker operation è autorizzato. Ogni futura operazione Paper richiede una nuova autorizzazione esplicita, separata e specifica. P4.1 resta PASS; P5 resta FROZEN/DEFERRED; A08 resta chiuso nel perimetro documentale con gap dichiarati.

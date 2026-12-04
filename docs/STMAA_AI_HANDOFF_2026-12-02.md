@@ -1,8 +1,8 @@
 # STMAA — AI Handoff & Continuity
 
-**Aggiornato:** 3 dicembre 2026 — preparazione tecnica P4.2 completata  
+**Aggiornato:** 4 dicembre 2026 — P4.2 BLOCKED per quotazione AAPL non valida  
 **Repository:** `iFabbro/STMAA`  
-**Baseline main dopo PR #444:** `bf335790dc31247ca66c4436c966c399195d1c16`  
+**Baseline main osservata prima della documentazione:** `835db19d07b5e2639c3e33e6f9b4e0fce63cbbe5`  
 **Ultima PR merged:** [#444 — real-time IEX execution quotes](https://github.com/iFabbro/STMAA/pull/444)  
 **Roadmap corrente:** [ROADMAP.md](../ROADMAP.md)
 
@@ -11,7 +11,7 @@
 - P1 — PPO distribution/load da clone pulito: **PASS**, evidenza in `docs/STMAA_CHECKPOINT_2026-12-01.md`.
 - P2 — First-run onboarding: **CLOSED — PASS WITH RESIDUAL RISKS**, registrato dalla PR #426.
 - P3 — Affidabilità operativa: **CLOSED — P3.1–P3.4 COMPLETE** nei rispettivi perimetri documentati. P3.4 è stato integrato tramite PR #437; i limiti e i rischi residui restano espliciti nella Roadmap e nel runbook. La chiusura P3 non equivale a validazione Paper o autorizzazione broker.
-- P4 — Validazione Paper controllata: **ACTIVE — P4.1 PASS; P4.2 TECHNICAL PREPARATION COMPLETE — AUTHORIZATION PENDING**. Il pilot read-only P4.1 è concluso; l'entry point P4.2 e il percorso di riconciliazione sono presenti su main. Nessuna submission P4.2 è stata eseguita o autorizzata.
+- P4 — Validazione Paper controllata: **ACTIVE — P4.1 PASS; P4.2 BLOCKED**. Il tentativo BUY AAPL del 4 dicembre è stato arrestato prima della conferma di submission per quotazione/prezzo AAPL non valido. La posizione Paper FILLED del 3 dicembre è preesistente e resta separata.
 - P5 — Ricerca quantitativa PPO: congelata; nessun training/tuning/retraining.
 
 ### P4.1 — Paper Shadow Pilot (3 dicembre 2026)
@@ -137,12 +137,12 @@ GitHub riporta `main.protected=false` e nessun ruleset: rispettare comunque il p
 
 Usare `ROADMAP.md` versione 3.9 come riferimento operativo del prodotto e questo handoff per la continuità. Il baseline GitHub di riferimento è il merge commit PR #444 `bf335790dc31247ca66c4436c966c399195d1c16`.
 
-**Stato corrente P4:** P4.1 — Paper Shadow Pilot è **PASS** e non va ripetuto. P4.2 — Operational Paper Validation ha completato la preparazione tecnica; la submission resta `NOT EXECUTED` e richiede un'autorizzazione specifica, circoscritta e separata. Nessun Live Trading, broker mutation, retry, cancellazione implicita o holdout activation.
+**Stato corrente P4:** P4.1 — Paper Shadow Pilot è **PASS** e non va ripetuto. P4.2 — Operational Paper Validation è **BLOCKED** per quotazione/prezzo AAPL non valido durante il tentativo del 4 dicembre. L'autorizzazione singola è consumata: nessun retry, nuovo ordine, cancel, replace, SELL, close o liquidazione è autorizzato. La posizione Paper del 3 dicembre è separata e resta intatta. Nessun Live Trading o holdout activation.
 
 Questo aggiornamento è documentale: non sono stati eseguiti nuovi test locali o controlli runtime. I dati P4.1 derivano dal monitor finale e dalla verifica read-only SQLite forniti per il run.
 
 
-## 8. P4.2 — preparazione tecnica completata (3 dicembre 2026)
+## 8. P4.2 — preparazione tecnica e successivo tentativo (3–4 dicembre 2026)
 
 Le PR [#441](https://github.com/iFabbro/STMAA/pull/441), [#442](https://github.com/iFabbro/STMAA/pull/442), [#443](https://github.com/iFabbro/STMAA/pull/443) e [#444](https://github.com/iFabbro/STMAA/pull/444) risultano integrate in `main`.
 
@@ -153,6 +153,19 @@ Le PR [#441](https://github.com/iFabbro/STMAA/pull/441), [#442](https://github.c
 - Riconciliazione: `scripts/alpaca_paper_state_readonly_reconcile.py`, read-only e senza scritture sullo stato persistito.
 - Review statica effettuata sui file GitHub `main`; nessuna esecuzione del CLI, chiamata broker, submission, cancel o mutazione durante la preparazione.
 
-**Prossimo gate:** autorizzazione ordine-specifica per account Alpaca Paper, simbolo, lato BUY, tipo LIMIT DAY, notional/quantità massimi, finestra temporale e permesso esplicito di submission. Eventuale cancellazione richiede permesso separato. In assenza di autorizzazione, nessun preflight broker o invio.
+**Esito aggiornato al 4 dicembre:** il tentativo autorizzato è stato avviato alle 08:25:56 CET per un solo BUY LIMIT DAY AAPL, massimo USD 10. Preflight 5/5 PASS; dopo la generazione del piano, il percorso ha rifiutato la quotazione AAPL per bid/ask non validi o timestamp mancante e ha interrotto il calcolo dell'esposizione per prezzo recente assente/non valido sulla posizione AAPL. L'arresto è avvenuto prima della conferma di submission. P4.2 è **BLOCKED**, non PASS.
 
-**Provenienza:** PR #442–#444 risultano chiuse come merged dalla ricerca GitHub; per PR #444 il merge commit verificato è `bf335790dc31247ca66c4436c966c399195d1c16`. La review del codice è statica tramite GitHub; non è un test Paper end-to-end.
+**Provenienza preparazione:** PR #442–#444 risultano integrate; la preparazione tecnica statica non costituiva prova end-to-end. Il tentativo operativo e lo snapshot read-only del 4 dicembre sono registrati nel report P4.2 del 4 dicembre.
+
+## 9. P4.2 — blocco operativo e posizione Paper preesistente (4 dicembre 2026)
+
+- Tentativo: comando stmaa_paper_single_buy.py per AAPL BUY LIMIT DAY, massimo USD 10, avviato alle 08:25:56 CET.
+- Preflight 5/5 PASS; piano BUY LIMIT DAY AAPL, massimo USD 10.
+- Errore quote: Invalid latest quote for AAPL: quote has invalid bid/ask or missing timestamp; errore successivo: Cannot safely calculate exposure: missing or invalid recent price for held position AAPL. Il percorso si è fermato prima della conferma di submission.
+- Snapshot Alpaca Paper read-only: ordine BUY LIMIT AAPL già FILLED il 3 dicembre alle 19:52:52 UTC; quantità 0.028889209, prezzo medio USD 346.102; posizione LONG ancora aperta, market value USD 10.005489. Questo ordine/posizione è preesistente e non è un risultato P4.2.
+- Riconciliazione locale: helper read-only incompatibile con schema 2 del broker state (accetta solo schema 1); nessun workaround o modifica al file persistito. Le mappe submission locali risultavano vuote.
+- Limite epistemico: non è stata eseguita una ricerca broker temporalmente filtrata per escludere in assoluto qualsiasi ordine del 4 dicembre. La registrazione attesta il blocco pre-submission osservato e lo snapshot disponibile, senza estendere la conclusione oltre le prove.
+- Sicurezza: autorizzazione singola consumata. Nessun retry, ordine ulteriore, cancel, replace, SELL, close o liquidazione autorizzato. Un eventuale nuovo test richiede autorizzazione esplicita separata.
+- Nessuna modifica a .env, configurazione, cap, modello, runtime o stato broker.
+
+Report dettagliato: docs/P4_2_OPERATIONAL_PAPER_VALIDATION_2026-12-04.md.

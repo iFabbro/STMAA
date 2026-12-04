@@ -12,17 +12,21 @@ from src.execution.broker_executor import BrokerExecutor
 
 
 def _concurrent_state_writer(state_file, barrier, result_queue, marker):
-    os.environ["STMAA_BROKER_STATE_FILE"] = state_file
-    os.environ["ALPACA_API_KEY"] = "test-key"
-    os.environ["ALPACA_API_SECRET"] = "test-secret"
-    executor = BrokerExecutor()
-    barrier.wait(timeout=15)
-    executor.state["concurrency_marker"] = marker
+    # Spawned macOS Intel workers must report setup/barrier failures too; otherwise
+    # the parent sees only a misleading Queue.Empty timeout.
     try:
+        os.environ["STMAA_BROKER_STATE_FILE"] = state_file
+        os.environ["ALPACA_API_KEY"] = "test-key"
+        os.environ["ALPACA_API_SECRET"] = "test-secret"
+        executor = BrokerExecutor()
+        # Importing the execution stack in two fresh spawned processes is notably
+        # slower on Intel runners than on Linux/Apple Silicon.
+        barrier.wait(timeout=60)
+        executor.state["concurrency_marker"] = marker
         executor._save_state()
         result_queue.put(("saved", marker))
-    except Exception as exc:  # expected for the stale writer
-        result_queue.put(("failed", marker, str(exc)))
+    except Exception as exc:
+        result_queue.put(("failed", marker, f"{type(exc).__name__}: {exc}"))
 
 
 @pytest.fixture
@@ -165,10 +169,18 @@ def test_concurrent_processes_cannot_overwrite_newer_broker_state(
 
     for worker in workers:
         worker.start()
-    results = [result_queue.get(timeout=20) for _ in workers]
-    for worker in workers:
-        worker.join(timeout=20)
-        assert worker.exitcode == 0
+    try:
+        # Allow cold interpreter/import startup on macOS Intel while retaining a
+        # bounded test. Worker exceptions are returned through result_queue.
+        results = [result_queue.get(timeout=75) for _ in workers]
+    finally:
+        for worker in workers:
+            worker.join(timeout=30)
+        for worker in workers:
+            if worker.is_alive():
+                worker.terminate()
+                worker.join(timeout=5)
+    assert [worker.exitcode for worker in workers] == [0, 0]
 
     assert sum(result[0] == "saved" for result in results) == 1
     failures = [result for result in results if result[0] == "failed"]

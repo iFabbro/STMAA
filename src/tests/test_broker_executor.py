@@ -4765,3 +4765,33 @@ def test_execute_weights_blocks_anomalous_spread_without_submission(
         )
 
     assert submitted == []
+
+
+
+def test_execution_quotes_request_iex_for_full_configured_symbol_universe(
+    alpaca_env, monkeypatch
+):
+    symbols = ("AAPL", "GOOGL", "MSFT", "AMZN", "TSLA", "NVDA", "META")
+    executor = BrokerExecutor(configured_symbols=list(symbols))
+    timestamp = datetime.now(timezone.utc).isoformat()
+    requested = {}
+    quotes = {
+        symbol: {
+            "price": float(index + 100),
+            "timestamp": timestamp,
+            "spread_pct": 0.1,
+        }
+        for index, symbol in enumerate(symbols)
+    }
+
+    def get_latest_quotes(tickers, feed=None):
+        requested["tickers"] = tuple(tickers)
+        requested["feed"] = feed
+        return quotes
+
+    monkeypatch.setattr(executor.alpaca_feed, "get_latest_quotes", get_latest_quotes)
+
+    prices = executor._get_prices_from_bars(list(symbols))
+
+    assert requested == {"tickers": symbols, "feed": "iex"}
+    assert prices == {symbol: float(index + 100) for index, symbol in enumerate(symbols)}

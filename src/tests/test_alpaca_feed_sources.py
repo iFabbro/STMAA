@@ -2,6 +2,7 @@
 from types import SimpleNamespace
 
 import pandas as pd
+import pytest
 
 from src.data.alpaca_feed import (
     AlpacaFeed,
@@ -121,7 +122,7 @@ def test_latest_quote_request_can_select_realtime_iex_for_execution():
     assert captured["feed"] == "iex"
 
 
-def _quote_feed(quotes, now):
+def _quote_feed(quotes, now, tickers=None):
     feed = object.__new__(AlpacaFeed)
 
     class Client:
@@ -130,7 +131,8 @@ def _quote_feed(quotes, now):
 
     feed.client = Client()
     feed._get_prev_close = lambda tickers, quote_timestamps=None: {}
-    return feed.get_latest_quotes(list(quotes), now=pd.Timestamp(now))
+    requested_tickers = list(quotes) if tickers is None else list(tickers)
+    return feed.get_latest_quotes(requested_tickers, now=pd.Timestamp(now))
 
 
 def test_quote_quality_accepts_delayed_sip_age_within_twenty_minutes():
@@ -271,3 +273,84 @@ def test_invalid_quote_exposes_specific_validation_reason_and_stays_blocked():
     assert result["quote_validation_reason"] == "non_positive_bid"
     assert result["execution_eligible"] is False
     assert result["execution_status"] == "quote_unavailable"
+
+
+QUOTE_TEST_SYMBOLS = ("AAPL", "GOOGL", "MSFT", "AMZN", "TSLA", "NVDA", "META")
+
+
+@pytest.mark.parametrize("ticker", QUOTE_TEST_SYMBOLS, ids=QUOTE_TEST_SYMBOLS)
+@pytest.mark.parametrize(
+    (
+        "bid",
+        "ask",
+        "timestamp",
+        "expected_quality",
+        "expected_execution",
+        "expected_eligible",
+        "expected_reason",
+    ),
+    [
+        pytest.param(
+            99.9, 100.1, "2026-11-09T14:59:00Z",
+            "ok", "eligible", True, None, id="valid-quote",
+        ),
+        pytest.param(
+            None, 100.1, "2026-11-09T14:59:00Z",
+            "invalid", "quote_unavailable", False, "missing_bid", id="missing-bid",
+        ),
+        pytest.param(
+            99.9, None, "2026-11-09T14:59:00Z",
+            "invalid", "quote_unavailable", False, "missing_ask", id="missing-ask",
+        ),
+        pytest.param(
+            0.0, 100.1, "2026-11-09T14:59:00Z",
+            "invalid", "quote_unavailable", False, "non_positive_bid", id="non-positive-bid",
+        ),
+        pytest.param(
+            99.9, float("inf"), "2026-11-09T14:59:00Z",
+            "invalid", "quote_unavailable", False, "non_finite_ask", id="non-finite-ask",
+        ),
+        pytest.param(
+            99.9, 100.1, None,
+            "invalid", "quote_unavailable", False, "missing_timestamp", id="missing-timestamp",
+        ),
+        pytest.param(
+            99.9, 100.1, "2026-11-09T14:54:59Z",
+            "ok", "stale", False, None, id="execution-stale",
+        ),
+        pytest.param(
+            98.0, 102.0, "2026-11-09T14:59:00Z",
+            "wide_spread", "wide_spread", False, None, id="excessive-spread",
+        ),
+    ],
+)
+def test_quote_validation_contract_for_each_universe_symbol(
+    ticker,
+    bid,
+    ask,
+    timestamp,
+    expected_quality,
+    expected_execution,
+    expected_eligible,
+    expected_reason,
+):
+    quote = SimpleNamespace(
+        bid_price=bid,
+        ask_price=ask,
+        timestamp=None if timestamp is None else pd.Timestamp(timestamp),
+    )
+    result = _quote_feed(
+        {ticker: quote},
+        "2026-11-09T15:00:00Z",
+        tickers=[ticker],
+    )[ticker]
+
+    assert result["quality_status"] == expected_quality
+    assert result["execution_status"] == expected_execution
+    assert result["execution_eligible"] is expected_eligible
+    if expected_reason is not None:
+        assert result["quote_validation_reason"] == expected_reason
+    if expected_eligible:
+        assert result["price"] == 100.0
+    else:
+        assert result["execution_eligible"] is False

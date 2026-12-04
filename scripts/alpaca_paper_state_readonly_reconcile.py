@@ -41,8 +41,9 @@ def decimal_value(value: Any) -> Decimal | None:
 def load_state(path: Path) -> dict:
     with path.open(encoding="utf-8") as handle:
         state = json.load(handle)
-    if not isinstance(state, dict) or state.get("state_schema_version") != 1:
-        raise ValueError("unsupported or missing persisted state schema")
+    schema_version = state.get("state_schema_version") if isinstance(state, dict) else None
+    if type(schema_version) is not int or schema_version not in {1, 2}:
+        raise ValueError("unsupported or missing persisted state schema (supported: 1, 2)")
     for key in (
         "emergency_liquidation_pending",
         "emergency_liquidation_unresolved",

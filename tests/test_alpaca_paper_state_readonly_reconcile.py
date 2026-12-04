@@ -104,6 +104,33 @@ def test_load_state_accepts_legacy_string_for_pending_liquidation(tmp_path):
 
 
 
+
+def test_load_state_accepts_supported_schema_versions(tmp_path):
+    import json
+
+    for version in (1, 2):
+        state = valid_state()
+        state["state_schema_version"] = version
+        path = tmp_path / f"broker_state_v{version}.json"
+        path.write_text(json.dumps(state), encoding="utf-8")
+
+        assert load_state(path)["state_schema_version"] == version
+
+
+def test_load_state_rejects_unsupported_or_non_integer_schema(tmp_path):
+    import json
+    import pytest
+
+    for version in (0, 3, True, "2", None):
+        state = valid_state()
+        state["state_schema_version"] = version
+        path = tmp_path / "broker_state_invalid.json"
+        path.write_text(json.dumps(state), encoding="utf-8")
+
+        with pytest.raises(ValueError, match="unsupported or missing persisted state schema"):
+            load_state(path)
+
+
 def test_reconcile_blocks_paper_account_when_trading_is_blocked():
     report = reconcile(
         valid_state(),

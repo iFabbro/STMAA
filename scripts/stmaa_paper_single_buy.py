@@ -112,13 +112,16 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     order = orders[0]
-    print("SUBMISSION: one Paper order acknowledged and persisted")
     print(f"ORDER: symbol={order.get('ticker')} side={order.get('side')}")
     print(f"ORDER: quantity={order.get('quantity')}")
     print(f"ORDER: client_order_id={order.get('client_order_id')}")
     print(f"ORDER: broker_order_id_present={bool(order.get('order_id'))}")
     print(f"ORDER: initial_status={order.get('status', 'unknown')}")
-    print("NEXT: use the existing read-only reconciliation path; do not retry or cancel")
+    if order.get("status") == "unresolved" or not order.get("order_id"):
+        print("SUBMISSION: unresolved; broker acknowledgement was not confirmed")
+        print("NEXT: use the existing read-only reconciliation path; do not retry or cancel")
+        return 2
+    print("SUBMISSION: one Paper order acknowledged and persisted")
     return 0
 
 

@@ -3882,7 +3882,11 @@ class BrokerExecutor:
                     self.logger.warning(f"Prezzo non disponibile per {ticker}, skip")
                     continue
 
-                qty = float((Decimal(str(abs(order_notional))) / Decimal(str(price))).quantize(Decimal("0.000001"), rounding=ROUND_DOWN))
+                qty = float(
+                    (Decimal(str(abs(order_notional))) / Decimal(str(price))).quantize(
+                        Decimal("0.000001"), rounding=ROUND_DOWN
+                    )
+                )
                 if qty < 0.000001:
                     continue
 
@@ -3894,7 +3898,11 @@ class BrokerExecutor:
                 # after those reads so stale or moved pricing cannot authorize an
                 # order sized from the earlier snapshot.
                 price = self._verify_quote_before_submission(ticker, price)
-                qty = float((Decimal(str(abs(order_notional))) / Decimal(str(price))).quantize(Decimal("0.000001"), rounding=ROUND_DOWN))
+                qty = float(
+                    (Decimal(str(abs(order_notional))) / Decimal(str(price))).quantize(
+                        Decimal("0.000001"), rounding=ROUND_DOWN
+                    )
+                )
                 if side == OrderSide.BUY:
                     raw_position = positions.get(ticker, {})
                     try:

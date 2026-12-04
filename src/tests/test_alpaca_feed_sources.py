@@ -239,7 +239,6 @@ def test_execution_contract_rejects_spread_above_two_percent():
     assert result["execution_status"] == "wide_spread"
 
 
-
 def test_missing_symbol_quote_returns_complete_fail_closed_contract():
     feed = object.__new__(AlpacaFeed)
 

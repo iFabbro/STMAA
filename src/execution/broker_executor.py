@@ -47,6 +47,21 @@ from src.execution.notional_cap import (
 
 PAPER_API_BASE_URL = "https://paper-api.alpaca.markets"
 
+
+def _normalize_alpaca_limit_price(price) -> Decimal:
+    """Round a BUY limit price down to Alpaca's supported equity price increment."""
+    try:
+        value = Decimal(str(price))
+    except (InvalidOperation, TypeError, ValueError) as exc:
+        raise ValueError("Limit price must be a positive finite number") from exc
+    if not value.is_finite() or value <= 0:
+        raise ValueError("Limit price must be a positive finite number")
+    increment = Decimal("0.01") if value >= Decimal("1") else Decimal("0.0001")
+    normalized = (value / increment).to_integral_value(rounding=ROUND_DOWN) * increment
+    if normalized <= 0:
+        raise ValueError("Limit price is below the supported price increment")
+    return normalized
+
 RISK_LIMITS = {
     "max_portfolio_exposure": float(os.getenv("MAX_PORTFOLIO_EXPOSURE", DEFAULT_MAX_PORTFOLIO_EXPOSURE)),
     "max_position_pct": float(os.getenv("MAX_POSITION_SIZE", DEFAULT_MAX_POSITION_SIZE)),
@@ -3898,6 +3913,8 @@ class BrokerExecutor:
                 # after those reads so stale or moved pricing cannot authorize an
                 # order sized from the earlier snapshot.
                 price = self._verify_quote_before_submission(ticker, price)
+                if side == OrderSide.BUY:
+                    price = float(_normalize_alpaca_limit_price(price))
                 qty = float(
                     (Decimal(str(abs(order_notional))) / Decimal(str(price))).quantize(
                         Decimal("0.000001"), rounding=ROUND_DOWN

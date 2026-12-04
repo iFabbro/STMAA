@@ -3667,7 +3667,9 @@ def test_execute_weights_accepts_fresh_price_drift_and_resizes_quantity(
     assert submitted[0].qty == 0.028818
     assert submitted[0].qty * submitted[0].limit_price <= 10.0
     assert result["orders"][0]["price"] == 347.0
-\n\ndef test_open_order_snapshot_api_failure_blocks_before_market_data_or_submission(
+
+
+def test_open_order_snapshot_api_failure_blocks_before_market_data_or_submission(
     alpaca_env, monkeypatch
 ):
     executor = BrokerExecutor()

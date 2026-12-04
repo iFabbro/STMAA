@@ -12,7 +12,7 @@ import requests
 from contextlib import contextmanager, nullcontext
 import copy
 import uuid
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal, InvalidOperation, ROUND_DOWN
 import numpy as np
 from pathlib import Path
 from typing import List, Dict, Optional
@@ -3347,30 +3347,25 @@ class BrokerExecutor:
             )
 
     def _verify_quote_before_submission(self, ticker: str, expected_price: float) -> float:
-        """Refresh the quote after broker preflight and reject stale or changed sizing data."""
+        """Return the latest execution-eligible IEX price for final order sizing.
+
+        The price is expected to move between the initial sizing snapshot and
+        broker preflight. _get_prices_from_bars enforces quote validity,
+        freshness, spread, timestamp, and IEX-feed requirements; the caller
+        must size quantity and reapply notional/exposure limits using this price.
+        """
+        del expected_price  # The earlier mark is informational, not a price lock.
         latest_prices = self._get_prices_from_bars([ticker])
         latest_price = latest_prices.get(ticker) if isinstance(latest_prices, dict) else None
         try:
             latest_price = float(latest_price)
-            expected_price = float(expected_price)
         except (TypeError, ValueError, OverflowError) as exc:
             raise RuntimeError(
                 f"Cannot verify a fresh market quote for {ticker} immediately before submission"
             ) from exc
-        if (
-            not np.isfinite(latest_price)
-            or latest_price <= 0
-            or not np.isfinite(expected_price)
-            or expected_price <= 0
-        ):
+        if not np.isfinite(latest_price) or latest_price <= 0:
             raise RuntimeError(
                 f"Cannot verify a fresh market quote for {ticker} immediately before submission"
-            )
-        # A new quote must still support the price used to calculate exposure and
-        # quantity. If it moved, abort and let the next cycle rebuild all sizing.
-        if not np.isclose(latest_price, expected_price, rtol=1e-9, atol=1e-8):
-            raise RuntimeError(
-                f"Market quote changed after sizing for {ticker}; refusing order submission"
             )
         return latest_price
 
@@ -3887,7 +3882,7 @@ class BrokerExecutor:
                     self.logger.warning(f"Prezzo non disponibile per {ticker}, skip")
                     continue
 
-                qty = round(abs(order_notional) / price, 6)
+                qty = float((Decimal(str(abs(order_notional))) / Decimal(str(price))).quantize(Decimal("0.000001"), rounding=ROUND_DOWN))
                 if qty < 0.000001:
                     continue
 
@@ -3899,7 +3894,7 @@ class BrokerExecutor:
                 # after those reads so stale or moved pricing cannot authorize an
                 # order sized from the earlier snapshot.
                 price = self._verify_quote_before_submission(ticker, price)
-                qty = round(abs(order_notional) / price, 6)
+                qty = float((Decimal(str(abs(order_notional))) / Decimal(str(price))).quantize(Decimal("0.000001"), rounding=ROUND_DOWN))
                 if side == OrderSide.BUY:
                     raw_position = positions.get(ticker, {})
                     try:

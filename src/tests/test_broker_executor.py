@@ -3609,8 +3609,6 @@ def test_execute_weights_rejects_stale_quote_after_broker_preflight(
     assert submitted == []
 
 
-
-
 def test_execute_weights_accepts_fresh_price_drift_and_resizes_quantity(
     alpaca_env, monkeypatch
 ):

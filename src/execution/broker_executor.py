@@ -19,6 +19,7 @@ from typing import List, Dict, Optional
 from datetime import datetime, timedelta, timezone
 
 from alpaca.trading.client import TradingClient
+from alpaca.common.exceptions import APIError
 from alpaca.trading.requests import LimitOrderRequest, MarketOrderRequest, GetOrdersRequest
 from alpaca.trading.enums import OrderSide, TimeInForce, QueryOrderStatus
 
@@ -405,6 +406,7 @@ class BrokerExecutor:
             "emergency_liquidation_unresolved": {},
             "order_submission_unresolved": {},
             "order_submission_confirmed": {},
+            "order_submission_rejected": {},
             "corporate_action_reconciliation": {},
             "opg_batches": {},
         }
@@ -537,6 +539,13 @@ class BrokerExecutor:
                         raise ValueError(
                             f"persisted broker state entries in {key} must be objects"
                         )
+            rejected_entries = loaded_state.get("order_submission_rejected", {})
+            if not isinstance(rejected_entries, dict) or any(
+                not isinstance(entry, dict) for entry in rejected_entries.values()
+            ):
+                raise ValueError(
+                    "persisted broker state entries in order_submission_rejected must be objects"
+                )
             if "corporate_action_reconciliation" in loaded_state and not isinstance(
                 loaded_state["corporate_action_reconciliation"], dict
             ):
@@ -2072,6 +2081,213 @@ class BrokerExecutor:
             self.state.update(previous_state)
             raise
 
+    def _record_rejected_submission(
+        self, ticker: str, intent: dict, error: APIError
+    ) -> None:
+        """Atomically archive an explicit broker rejection and clear its intent."""
+        client_order_id = str(intent["client_order_id"])
+        previous_state = dict(self.state)
+        unresolved = dict(self.state.get("order_submission_unresolved", {}))
+        current_intent = unresolved.get(ticker)
+        if (
+            not isinstance(current_intent, dict)
+            or current_intent.get("client_order_id") != client_order_id
+        ):
+            raise RuntimeError(
+                "Cannot archive rejection: unresolved intent changed"
+            )
+
+        rejected = dict(self.state.get("order_submission_rejected", {}))
+        rejected[client_order_id] = {
+            **dict(intent),
+            "ticker": ticker,
+            "client_order_id": client_order_id,
+            "status": "rejected",
+            "http_status": 422,
+            "error_code": getattr(error, "code", None),
+            "error_message": str(getattr(error, "message", error)),
+            "rejected_at": datetime.now(timezone.utc).isoformat(),
+        }
+        del unresolved[ticker]
+        self.state["order_submission_rejected"] = rejected
+        self.state["order_submission_unresolved"] = unresolved
+        try:
+            self._save_state()
+        except Exception:
+            self.state.clear()
+            self.state.update(previous_state)
+            raise
+
+    def _resolve_submission_after_422(
+        self, ticker: str, intent: dict, error: APIError
+    ) -> tuple[str, dict | None]:
+        """Resolve only the rejected intent; inconclusive lookups stay unresolved."""
+        client_order_id = intent.get("client_order_id")
+        try:
+            order = self.trading_client.get_order_by_client_id(client_order_id)
+        except APIError as lookup_error:
+            if getattr(lookup_error, "status_code", None) == 404:
+                self._record_rejected_submission(ticker, intent, error)
+                return "rejected", None
+            self.logger.error(
+                "Post-rejection lookup inconclusive for %s (HTTP %s); "
+                "retaining unresolved intent",
+                ticker,
+                getattr(lookup_error, "status_code", None),
+            )
+            return "unresolved", None
+        except Exception as lookup_error:
+            self.logger.error(
+                "Post-rejection lookup failed for %s; retaining unresolved intent: %s",
+                ticker,
+                lookup_error,
+            )
+            return "unresolved", None
+
+        order_info = self._build_reconciled_submission_order_info(
+            ticker, intent, order
+        )
+        if order_info is None:
+            return "unresolved", None
+        self._record_confirmed_submission(ticker, order_info)
+        return "confirmed", order_info
+
+    def _build_reconciled_submission_order_info(
+        self, ticker: str, intent: dict, order: object
+    ) -> dict | None:
+        """Validate a broker order against one persisted submission intent."""
+        client_order_id = intent.get("client_order_id")
+        if not client_order_id:
+            return None
+        order_id = getattr(order, "id", None)
+        if not order_id:
+            return None
+
+        # A lookup by client ID is not sufficient by itself: verify the
+        # returned broker object agrees with the durable intent before
+        # clearing it. Missing or mismatched identity remains unresolved.
+        broker_client_order_id = str(
+            getattr(order, "client_order_id", "") or ""
+        ).strip()
+        broker_symbol = str(getattr(order, "symbol", "") or "").strip()
+        raw_side = getattr(order, "side", "")
+        broker_side = str(getattr(raw_side, "value", raw_side)).lower()
+        try:
+            broker_qty = float(getattr(order, "qty", None))
+            intent_qty = float(intent.get("quantity"))
+        except (TypeError, ValueError):
+            return None
+        expected_side = str(intent.get("side", "")).lower()
+        if (
+            broker_client_order_id != str(client_order_id).strip()
+            or broker_symbol != str(ticker).strip()
+            or broker_side != expected_side
+            or not np.isfinite(broker_qty)
+            or not np.isfinite(intent_qty)
+            or broker_qty <= 0
+            or intent_qty <= 0
+            or not np.isclose(broker_qty, intent_qty, rtol=1e-6, atol=1e-8)
+        ):
+            self.logger.error(
+                "Broker order identity does not match unresolved intent for %s; "
+                "retaining fail-closed state for manual reconciliation",
+                ticker,
+            )
+            return None
+
+        expected_order_type = str(intent.get("order_type") or "").strip().lower()
+        if expected_order_type:
+            actual_order_type = str(
+                getattr(getattr(order, "type", None), "value", getattr(order, "type", None)) or ""
+            ).strip().lower()
+            if actual_order_type != expected_order_type:
+                self.logger.error(
+                    "Broker order type differs from unresolved intent for %s; retaining fail-closed state",
+                    ticker,
+                )
+                return None
+            if expected_order_type == "limit":
+                try:
+                    broker_limit_price = Decimal(str(getattr(order, "limit_price", None)))
+                    intent_limit_price = Decimal(str(intent.get("limit_price")))
+                except (InvalidOperation, TypeError, ValueError):
+                    return None
+                if (
+                    not broker_limit_price.is_finite()
+                    or not intent_limit_price.is_finite()
+                    or broker_limit_price != intent_limit_price
+                ):
+                    self.logger.error(
+                        "Broker limit price differs from unresolved intent for %s; retaining fail-closed state",
+                        ticker,
+                    )
+                    return None
+
+        broker_status = self._status_text(
+            getattr(order, "status", "unknown"), default="unknown"
+        )
+        # An identity match alone is not enough to resolve an ambiguous
+        # submission: an absent/unknown status or malformed fill quantity
+        # cannot establish the broker order's execution state.
+        if not broker_status or broker_status == "unknown":
+            self.logger.error(
+                "Broker order status is missing or unknown for unresolved intent %s; "
+                "retaining fail-closed state",
+                ticker,
+            )
+            return None
+        raw_filled_qty = getattr(order, "filled_qty", None)
+        try:
+            broker_filled_qty = float(raw_filled_qty)
+        except (TypeError, ValueError, OverflowError):
+            self.logger.error(
+                "Broker order fill quantity is missing or invalid for unresolved intent %s; "
+                "retaining fail-closed state",
+                ticker,
+            )
+            return None
+        if (
+            not np.isfinite(broker_filled_qty)
+            or broker_filled_qty < 0
+            or broker_filled_qty > broker_qty + 1e-8
+        ):
+            self.logger.error(
+                "Broker order fill quantity is inconsistent for unresolved intent %s; "
+                "retaining fail-closed state",
+                ticker,
+            )
+            return None
+
+        try:
+            broker_filled_qty = self._validate_broker_execution_state(
+                broker_status, broker_filled_qty, broker_qty
+            )
+        except RuntimeError as exc:
+            self.logger.error(
+                "Broker execution status/fill contradiction for unresolved intent %s; "
+                "retaining fail-closed state: %s",
+                ticker,
+                exc,
+            )
+            return None
+
+        order_info = {
+            "ticker": ticker,
+            "side": intent.get("side"),
+            "quantity": intent.get("quantity"),
+            "order_id": str(order_id),
+            "client_order_id": str(client_order_id),
+            "status": self._status_text(getattr(order, "status", "unknown"), default="unknown"),
+            "timestamp": intent.get("created_at", datetime.now(timezone.utc).isoformat()),
+            "price": intent.get("price"),
+            "order_type": intent.get("order_type"),
+            "limit_price": intent.get("limit_price"),
+            "pre_order_position_qty": intent.get("pre_order_position_qty"),
+            "filled_qty": broker_filled_qty,
+            "reconciled": True,
+        }
+        return order_info
+
     def _reconcile_unresolved_submissions(self) -> None:
         """Resolve persisted intents by client ID; never retry an absent/unknown order."""
         unresolved = dict(self.state.get("order_submission_unresolved", {}))
@@ -2087,133 +2303,11 @@ class BrokerExecutor:
                 # Broker reads can be eventually consistent or temporarily unavailable.
                 # The unresolved intent remains durable and continues to block execution.
                 continue
-            order_id = getattr(order, "id", None)
-            if not order_id:
-                continue
-
-            # A lookup by client ID is not sufficient by itself: verify the
-            # returned broker object agrees with the durable intent before
-            # clearing it. Missing or mismatched identity remains unresolved.
-            broker_client_order_id = str(
-                getattr(order, "client_order_id", "") or ""
-            ).strip()
-            broker_symbol = str(getattr(order, "symbol", "") or "").strip()
-            raw_side = getattr(order, "side", "")
-            broker_side = str(getattr(raw_side, "value", raw_side)).lower()
-            try:
-                broker_qty = float(getattr(order, "qty", None))
-                intent_qty = float(intent.get("quantity"))
-            except (TypeError, ValueError):
-                continue
-            expected_side = str(intent.get("side", "")).lower()
-            if (
-                broker_client_order_id != str(client_order_id).strip()
-                or broker_symbol != str(ticker).strip()
-                or broker_side != expected_side
-                or not np.isfinite(broker_qty)
-                or not np.isfinite(intent_qty)
-                or broker_qty <= 0
-                or intent_qty <= 0
-                or not np.isclose(broker_qty, intent_qty, rtol=1e-6, atol=1e-8)
-            ):
-                self.logger.error(
-                    "Broker order identity does not match unresolved intent for %s; "
-                    "retaining fail-closed state for manual reconciliation",
-                    ticker,
-                )
-                continue
-
-            expected_order_type = str(intent.get("order_type") or "").strip().lower()
-            if expected_order_type:
-                actual_order_type = str(
-                    getattr(getattr(order, "type", None), "value", getattr(order, "type", None)) or ""
-                ).strip().lower()
-                if actual_order_type != expected_order_type:
-                    self.logger.error(
-                        "Broker order type differs from unresolved intent for %s; retaining fail-closed state",
-                        ticker,
-                    )
-                    continue
-                if expected_order_type == "limit":
-                    try:
-                        broker_limit_price = Decimal(str(getattr(order, "limit_price", None)))
-                        intent_limit_price = Decimal(str(intent.get("limit_price")))
-                    except (InvalidOperation, TypeError, ValueError):
-                        continue
-                    if (
-                        not broker_limit_price.is_finite()
-                        or not intent_limit_price.is_finite()
-                        or broker_limit_price != intent_limit_price
-                    ):
-                        self.logger.error(
-                            "Broker limit price differs from unresolved intent for %s; retaining fail-closed state",
-                            ticker,
-                        )
-                        continue
-
-            broker_status = self._status_text(
-                getattr(order, "status", "unknown"), default="unknown"
+            order_info = self._build_reconciled_submission_order_info(
+                ticker, intent, order
             )
-            # An identity match alone is not enough to resolve an ambiguous
-            # submission: an absent/unknown status or malformed fill quantity
-            # cannot establish the broker order's execution state.
-            if not broker_status or broker_status == "unknown":
-                self.logger.error(
-                    "Broker order status is missing or unknown for unresolved intent %s; "
-                    "retaining fail-closed state",
-                    ticker,
-                )
+            if order_info is None:
                 continue
-            raw_filled_qty = getattr(order, "filled_qty", None)
-            try:
-                broker_filled_qty = float(raw_filled_qty)
-            except (TypeError, ValueError, OverflowError):
-                self.logger.error(
-                    "Broker order fill quantity is missing or invalid for unresolved intent %s; "
-                    "retaining fail-closed state",
-                    ticker,
-                )
-                continue
-            if (
-                not np.isfinite(broker_filled_qty)
-                or broker_filled_qty < 0
-                or broker_filled_qty > broker_qty + 1e-8
-            ):
-                self.logger.error(
-                    "Broker order fill quantity is inconsistent for unresolved intent %s; "
-                    "retaining fail-closed state",
-                    ticker,
-                )
-                continue
-
-            try:
-                broker_filled_qty = self._validate_broker_execution_state(
-                    broker_status, broker_filled_qty, broker_qty
-                )
-            except RuntimeError as exc:
-                self.logger.error(
-                    "Broker execution status/fill contradiction for unresolved intent %s; "
-                    "retaining fail-closed state: %s",
-                    ticker,
-                    exc,
-                )
-                continue
-
-            order_info = {
-                "ticker": ticker,
-                "side": intent.get("side"),
-                "quantity": intent.get("quantity"),
-                "order_id": str(order_id),
-                "client_order_id": str(client_order_id),
-                "status": self._status_text(getattr(order, "status", "unknown"), default="unknown"),
-                "timestamp": intent.get("created_at", datetime.now(timezone.utc).isoformat()),
-                "price": intent.get("price"),
-                "order_type": intent.get("order_type"),
-                "limit_price": intent.get("limit_price"),
-                "pre_order_position_qty": intent.get("pre_order_position_qty"),
-                "filled_qty": broker_filled_qty,
-                "reconciled": True,
-            }
             self._record_confirmed_submission(ticker, order_info)
 
     def _refresh_confirmed_submission_statuses(self) -> None:
@@ -3989,8 +4083,7 @@ class BrokerExecutor:
                     )
                 # Persist intent before calling the broker: a lost response must not
                 # cause an automatic duplicate order on this or a later process run.
-                unresolved = dict(self.state.get("order_submission_unresolved", {}))
-                unresolved[ticker] = {
+                intent = {
                     "client_order_id": client_order_id,
                     "side": side.value,
                     "quantity": qty,
@@ -4003,91 +4096,150 @@ class BrokerExecutor:
                     "created_at": datetime.now(timezone.utc).isoformat(),
                     "reason": "submission_outcome_unconfirmed",
                 }
+                unresolved = dict(self.state.get("order_submission_unresolved", {}))
+                unresolved[ticker] = intent
                 self.state["order_submission_unresolved"] = unresolved
                 self._save_state()
                 # Keep the final local safety check outside the ambiguous-POST
                 # handler: a guard rejection proves that no SDK call was made.
                 self._assert_day_submission_allowed(ticker, client_order_id)
+                submission_error = None
                 try:
                     order = self.trading_client.submit_order(order_req)
-                    order_id = getattr(order, "id", None)
-                    if not order_id:
-                        raise RuntimeError("Broker response did not include an order ID")
-                    broker_order_type = str(
-                        getattr(getattr(order, "type", None), "value", getattr(order, "type", None)) or ""
-                    ).strip().lower()
-                    if broker_order_type != order_type:
-                        raise RuntimeError("Broker acknowledged order type differs from persisted intent")
-                    if order_type == "limit":
+                except APIError as exc:
+                    if getattr(exc, "status_code", None) == 422:
                         try:
-                            broker_limit_price = Decimal(str(getattr(order, "limit_price", None)))
-                        except (InvalidOperation, TypeError, ValueError) as exc:
-                            raise RuntimeError("Broker acknowledgement limit price is missing or invalid") from exc
-                        if not broker_limit_price.is_finite() or broker_limit_price != Decimal(str(limit_price)):
-                            raise RuntimeError("Broker acknowledged limit price differs from persisted intent")
-                    order_info = {
-                        "ticker": ticker,
-                        "side": side.value,
-                        "quantity": qty,
-                        "order_id": str(order_id),
-                        "client_order_id": client_order_id,
-                        "status": self._status_text(order.status, default="unknown"),
-                        "timestamp": datetime.now(timezone.utc).isoformat(),
-                        "price": price,
-                        "order_type": order_type,
-                        "limit_price": limit_price,
-                        "pre_order_position_qty": float(
-                            positions.get(ticker, {}).get("qty", 0.0) or 0.0
-                        ),
-                    }
-                    # Only report an acknowledged order after its confirmed state
-                    # has been durably persisted. If persistence fails, the exception
-                    # path below records a single unresolved outcome instead.
-                    self._record_confirmed_submission(ticker, order_info)
-                    orders_executed.append(order_info)
-                    self.logger.info(f"  {side.value.upper()} {qty:.4f} {ticker} @ ~${price:.2f}")
-                    # A successful submission changes broker exposure/order state.
-                    # Stop here; a later rebalance cycle will use fresh broker data.
-                    break
-                except Exception as e:
-                    # An exception does not prove that the broker rejected the order.
-                    # Restore the durable intent even if a post-submit state write failed.
-                    unresolved[ticker] = {
-                        "client_order_id": client_order_id,
-                        "side": side.value,
-                        "quantity": qty,
-                        "price": price,
-                        "order_type": order_type,
-                        "limit_price": limit_price,
-                        "pre_order_position_qty": float(
-                            positions.get(ticker, {}).get("qty", 0.0) or 0.0
-                        ),
-                        "created_at": datetime.now(timezone.utc).isoformat(),
-                        "reason": "submission_outcome_unconfirmed",
-                    }
-                    self.state["order_submission_unresolved"] = unresolved
-                    try:
-                        self._save_state()
-                    except Exception as persist_exc:
-                        self.logger.critical(
-                            "Unable to persist ambiguous order intent for %s: %s",
-                            ticker, persist_exc,
-                        )
-                    self.logger.error("Ambiguous submission outcome for %s; halting rebalance: %s", ticker, e)
-                    orders_executed.append({
-                        "ticker": ticker,
-                        "side": side.value,
-                        "quantity": qty,
-                        "order_id": None,
-                        "client_order_id": client_order_id,
-                        "status": "unresolved",
-                        "error": str(e),
-                        "timestamp": datetime.now().isoformat(),
-                        "price": price,
-                    })
-                    # Do not attempt any further symbol after an ambiguous submit.
-                    break
+                            resolution, order_info = self._resolve_submission_after_422(
+                                ticker, intent, exc
+                            )
+                        except Exception as resolution_error:
+                            self.logger.error(
+                                "Post-422 resolution failed for %s; retaining unresolved intent: %s",
+                                ticker, resolution_error,
+                            )
+                            resolution, order_info = "unresolved", None
 
+                        if resolution == "confirmed":
+                            orders_executed.append(order_info)
+                        elif resolution == "rejected":
+                            orders_executed.append({
+                                "ticker": ticker,
+                                "side": side.value,
+                                "quantity": qty,
+                                "order_id": None,
+                                "client_order_id": client_order_id,
+                                "status": "rejected",
+                                "error": str(exc),
+                                "timestamp": datetime.now(timezone.utc).isoformat(),
+                                "price": price,
+                            })
+                        else:
+                            orders_executed.append({
+                                "ticker": ticker,
+                                "side": side.value,
+                                "quantity": qty,
+                                "order_id": None,
+                                "client_order_id": client_order_id,
+                                "status": "unresolved",
+                                "error": str(exc),
+                                "timestamp": datetime.now(timezone.utc).isoformat(),
+                                "price": price,
+                            })
+                        break
+                    submission_error = exc
+                except Exception as exc:
+                    submission_error = exc
+
+                if submission_error is None:
+                    try:
+                        order_id = getattr(order, "id", None)
+                        if not order_id:
+                            raise RuntimeError(
+                                "Broker response did not include an order ID"
+                            )
+                        broker_order_type = str(
+                            getattr(
+                                getattr(order, "type", None),
+                                "value",
+                                getattr(order, "type", None),
+                            ) or ""
+                        ).strip().lower()
+                        if broker_order_type != order_type:
+                            raise RuntimeError(
+                                "Broker acknowledged order type differs from persisted intent"
+                            )
+                        if order_type == "limit":
+                            try:
+                                broker_limit_price = Decimal(
+                                    str(getattr(order, "limit_price", None))
+                                )
+                            except (InvalidOperation, TypeError, ValueError) as exc:
+                                raise RuntimeError(
+                                    "Broker acknowledgement limit price is missing or invalid"
+                                ) from exc
+                            if (
+                                not broker_limit_price.is_finite()
+                                or broker_limit_price != Decimal(str(limit_price))
+                            ):
+                                raise RuntimeError(
+                                    "Broker acknowledged limit price differs from persisted intent"
+                                )
+                        order_info = {
+                            "ticker": ticker,
+                            "side": side.value,
+                            "quantity": qty,
+                            "order_id": str(order_id),
+                            "client_order_id": client_order_id,
+                            "status": self._status_text(
+                                order.status, default="unknown"
+                            ),
+                            "timestamp": datetime.now(timezone.utc).isoformat(),
+                            "price": price,
+                            "order_type": order_type,
+                            "limit_price": limit_price,
+                            "pre_order_position_qty": intent[
+                                "pre_order_position_qty"
+                            ],
+                        }
+                        self._record_confirmed_submission(ticker, order_info)
+                        orders_executed.append(order_info)
+                        self.logger.info(
+                            f"  {side.value.upper()} {qty:.4f} {ticker} @ ~${price:.2f}"
+                        )
+                        break
+                    except Exception as exc:
+                        submission_error = exc
+
+                # Submit errors and post-submit validation/persistence errors
+                # remain ambiguous; retain the durable intent and stop the cycle.
+                unresolved = dict(
+                    self.state.get("order_submission_unresolved", {})
+                )
+                unresolved[ticker] = dict(intent)
+                self.state["order_submission_unresolved"] = unresolved
+                try:
+                    self._save_state()
+                except Exception as persist_exc:
+                    self.logger.critical(
+                        "Unable to persist ambiguous order intent for %s: %s",
+                        ticker, persist_exc,
+                    )
+                self.logger.error(
+                    "Ambiguous submission outcome for %s; halting rebalance: %s",
+                    ticker, submission_error,
+                )
+                orders_executed.append({
+                    "ticker": ticker,
+                    "side": side.value,
+                    "quantity": qty,
+                    "order_id": None,
+                    "client_order_id": client_order_id,
+                    "status": "unresolved",
+                    "error": str(submission_error),
+                    "timestamp": datetime.now(timezone.utc).isoformat(),
+                    "price": price,
+                })
+                break
         # Orders may have changed broker holdings after the captured account
         # snapshot. Keep its values as historical evidence, not as current state.
         self.state["account_data_fresh"] = False

@@ -1,8 +1,10 @@
 from datetime import datetime, timedelta, timezone
 import json
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
+from alpaca.common.exceptions import APIError
 
 from src.execution.broker_executor import BrokerExecutor, RiskEngine, _validate_risk_limits
 from src.strategy.weight_interface import PortfolioWeights
@@ -4852,3 +4854,162 @@ def test_execution_quotes_request_iex_for_full_configured_symbol_universe(
 
     assert requested == {"tickers": symbols, "feed": "iex"}
     assert prices == {symbol: float(index + 100) for index, symbol in enumerate(symbols)}
+
+
+def _make_submission_api_error(status_code):
+    response = SimpleNamespace(
+        response=SimpleNamespace(status_code=status_code)
+    )
+    return APIError(
+        json.dumps({"code": "test_error", "message": f"HTTP {status_code}"}),
+        http_error=response,
+    )
+
+
+def _seed_422_unresolved_intent(executor):
+    intent = {
+        "client_order_id": "stmaa-422-client-1",
+        "side": "buy",
+        "quantity": 10.0,
+        "price": 100.0,
+        "pre_order_position_qty": 0.0,
+        "created_at": "2026-10-29T12:00:00+00:00",
+        "reason": "submission_outcome_unconfirmed",
+        "order_type": "market",
+        "limit_price": None,
+    }
+    executor.state["order_submission_unresolved"]["AAPL"] = intent
+    executor._save_state()
+    return intent
+
+
+def test_422_lookup_404_archives_rejection_and_clears_only_matching_intent(
+    alpaca_env, monkeypatch
+):
+    executor = BrokerExecutor(paper_trading=True)
+    intent = _seed_422_unresolved_intent(executor)
+    rejection = _make_submission_api_error(422)
+
+    def not_found(client_order_id):
+        assert client_order_id == intent["client_order_id"]
+        raise _make_submission_api_error(404)
+
+    monkeypatch.setattr(
+        executor.trading_client, "get_order_by_client_id", not_found
+    )
+
+    resolution, order_info = executor._resolve_submission_after_422(
+        "AAPL", intent, rejection
+    )
+
+    assert resolution == "rejected"
+    assert order_info is None
+    assert "AAPL" not in executor.state["order_submission_unresolved"]
+    archived = executor.state["order_submission_rejected"][
+        intent["client_order_id"]
+    ]
+    assert archived["http_status"] == 422
+    assert archived["status"] == "rejected"
+    assert archived["ticker"] == "AAPL"
+    persisted = json.loads(executor.state_file.read_text(encoding="utf-8"))
+    assert intent["client_order_id"] in persisted["order_submission_rejected"]
+
+
+def test_422_lookup_matching_order_confirms_original_submission(
+    alpaca_env, monkeypatch
+):
+    executor = BrokerExecutor(paper_trading=True)
+    intent = _seed_422_unresolved_intent(executor)
+    rejection = _make_submission_api_error(422)
+    broker_order = SimpleNamespace(
+        id="broker-order-after-422",
+        client_order_id=intent["client_order_id"],
+        symbol="AAPL",
+        side="buy",
+        qty="10",
+        status="new",
+        filled_qty="0",
+        type="market",
+        limit_price=None,
+    )
+    monkeypatch.setattr(
+        executor.trading_client,
+        "get_order_by_client_id",
+        lambda client_order_id: broker_order,
+    )
+
+    resolution, order_info = executor._resolve_submission_after_422(
+        "AAPL", intent, rejection
+    )
+
+    assert resolution == "confirmed"
+    assert order_info["order_id"] == "broker-order-after-422"
+    assert "AAPL" not in executor.state["order_submission_unresolved"]
+    assert intent["client_order_id"] in executor.state["order_submission_confirmed"]
+
+
+@pytest.mark.parametrize("lookup_result", ["http_503", "timeout", "none", "mismatch"])
+def test_422_inconclusive_or_mismatched_lookup_retains_unresolved_intent(
+    alpaca_env, monkeypatch, lookup_result
+):
+    executor = BrokerExecutor(paper_trading=True)
+    intent = _seed_422_unresolved_intent(executor)
+    rejection = _make_submission_api_error(422)
+
+    def lookup(client_order_id):
+        if lookup_result == "http_503":
+            raise _make_submission_api_error(503)
+        if lookup_result == "timeout":
+            raise TimeoutError("lookup timed out")
+        if lookup_result == "none":
+            return None
+        return SimpleNamespace(
+            id="broker-order-mismatch",
+            client_order_id=client_order_id,
+            symbol="MSFT",
+            side="buy",
+            qty="10",
+            status="new",
+            filled_qty="0",
+            type="market",
+            limit_price=None,
+        )
+
+    monkeypatch.setattr(
+        executor.trading_client, "get_order_by_client_id", lookup
+    )
+
+    resolution, order_info = executor._resolve_submission_after_422(
+        "AAPL", intent, rejection
+    )
+
+    assert resolution == "unresolved"
+    assert order_info is None
+    assert executor.state["order_submission_unresolved"]["AAPL"] == intent
+    assert executor.state["order_submission_rejected"] == {}
+    assert executor.state["order_submission_confirmed"] == {}
+
+
+def test_422_rejection_persistence_failure_rolls_back_unresolved_state(
+    alpaca_env, monkeypatch
+):
+    executor = BrokerExecutor(paper_trading=True)
+    intent = _seed_422_unresolved_intent(executor)
+    rejection = _make_submission_api_error(422)
+
+    def not_found(client_order_id):
+        raise _make_submission_api_error(404)
+
+    monkeypatch.setattr(
+        executor.trading_client, "get_order_by_client_id", not_found
+    )
+    monkeypatch.setattr(
+        executor, "_save_state",
+        lambda: (_ for _ in ()).throw(OSError("simulated disk failure")),
+    )
+
+    with pytest.raises(OSError, match="simulated disk failure"):
+        executor._resolve_submission_after_422("AAPL", intent, rejection)
+
+    assert executor.state["order_submission_unresolved"]["AAPL"] == intent
+    assert executor.state["order_submission_rejected"] == {}

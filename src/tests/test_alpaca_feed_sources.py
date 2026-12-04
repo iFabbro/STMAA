@@ -362,3 +362,52 @@ def test_quote_validation_contract_for_each_universe_symbol(
         assert result["price"] == 100.0
     else:
         assert result["execution_eligible"] is False
+
+
+@pytest.mark.parametrize("failure_mode", ["missing", "invalid"])
+def test_multi_symbol_quote_response_isolated_per_symbol(failure_mode):
+    now = "2026-11-09T15:00:00Z"
+    quotes = {}
+    expected_prices = {}
+    for index, ticker in enumerate(QUOTE_TEST_SYMBOLS):
+        mid = 100.0 + index * 10.0
+        expected_prices[ticker] = mid
+        quotes[ticker] = SimpleNamespace(
+            bid_price=mid - 0.1,
+            ask_price=mid + 0.1,
+            timestamp=pd.Timestamp("2026-11-09T14:59:00Z"),
+        )
+
+    failing_ticker = "MSFT"
+    if failure_mode == "missing":
+        quotes.pop(failing_ticker)
+    else:
+        quotes[failing_ticker] = SimpleNamespace(
+            bid_price=0.0,
+            ask_price=expected_prices[failing_ticker] + 0.1,
+            timestamp=pd.Timestamp("2026-11-09T14:59:00Z"),
+        )
+
+    result = _quote_feed(quotes, now, tickers=QUOTE_TEST_SYMBOLS)
+
+    assert set(result) == set(QUOTE_TEST_SYMBOLS)
+    assert result[failing_ticker]["execution_eligible"] is False
+    assert result[failing_ticker]["execution_status"] == "quote_unavailable"
+    if failure_mode == "missing":
+        assert result[failing_ticker]["quality_status"] == "missing"
+        assert (
+            result[failing_ticker]["quote_validation_reason"]
+            == "symbol_missing_from_quote_response"
+        )
+    else:
+        assert result[failing_ticker]["quality_status"] == "invalid"
+        assert result[failing_ticker]["quote_validation_reason"] == "non_positive_bid"
+
+    for ticker in QUOTE_TEST_SYMBOLS:
+        if ticker == failing_ticker:
+            continue
+        assert result[ticker]["quality_status"] == "ok"
+        assert result[ticker]["execution_status"] == "eligible"
+        assert result[ticker]["execution_eligible"] is True
+        assert result[ticker]["price"] == expected_prices[ticker]
+

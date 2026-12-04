@@ -3548,10 +3548,9 @@ def test_execute_weights_blocks_new_position_when_quote_is_stale(
     ("second_price", "second_age_minutes", "error"),
     [
         (100.0, 10, "Cannot verify a fresh market quote for AAPL immediately before submission"),
-        (101.0, 0, "Market quote changed after sizing for AAPL"),
     ],
 )
-def test_execute_weights_revalidates_quote_after_broker_preflight(
+def test_execute_weights_rejects_stale_quote_after_broker_preflight(
     alpaca_env, monkeypatch, second_price, second_age_minutes, error
 ):
     from types import SimpleNamespace
@@ -3608,6 +3607,64 @@ def test_execute_weights_revalidates_quote_after_broker_preflight(
 
     assert quote_reads["count"] == 2
     assert submitted == []
+
+
+def test_execute_weights_accepts_fresh_price_drift_and_resizes_quantity(
+    alpaca_env, monkeypatch
+):
+    from types import SimpleNamespace
+
+    executor = BrokerExecutor()
+    account = {
+        "cash": 10000.0,
+        "portfolio_value": 10000.0,
+        "buying_power": 10000.0,
+        "equity": 10000.0,
+        "account_data_fresh": True,
+        "account_id": "account-A",
+        "account_identity_verified": True,
+        "account_snapshot_at": datetime.now(timezone.utc).isoformat(),
+    }
+    monkeypatch.setattr(executor, "get_account_status", lambda: dict(account))
+    monkeypatch.setattr(executor, "get_positions", lambda: {})
+    monkeypatch.setattr(executor, "_get_open_orders", lambda: [])
+    monkeypatch.setattr(executor, "reconcile_corporate_actions", lambda *args, **kwargs: {})
+    now = datetime.now(timezone.utc)
+    quote_reads = {"count": 0}
+
+    def latest_quotes(tickers, feed=None):
+        quote_reads["count"] += 1
+        price = 346.0 if quote_reads["count"] == 1 else 347.0
+        return {
+            ticker: {
+                "price": price,
+                "timestamp": now.isoformat(),
+                "spread_pct": 0.2,
+            }
+            for ticker in tickers
+        }
+
+    monkeypatch.setattr(executor.alpaca_feed, "get_latest_quotes", latest_quotes)
+    submitted = []
+
+    def submit_order(request):
+        submitted.append(request)
+        return SimpleNamespace(
+            id="accepted-drift-order",
+            status="accepted",
+            type="limit",
+            limit_price=347.0,
+        )
+
+    monkeypatch.setattr(executor.trading_client, "submit_order", submit_order)
+    result = executor.execute_single_buy("AAPL", 10.0)
+
+    assert quote_reads["count"] == 2
+    assert len(submitted) == 1
+    assert submitted[0].limit_price == 347.0
+    assert submitted[0].qty == 0.028818
+    assert submitted[0].qty * submitted[0].limit_price <= 10.0
+    assert result["orders"][0]["price"] == 347.0
 
 
 def test_open_order_snapshot_api_failure_blocks_before_market_data_or_submission(

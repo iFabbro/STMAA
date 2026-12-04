@@ -3636,7 +3636,7 @@ def test_execute_weights_accepts_fresh_price_drift_and_resizes_quantity(
 
     def latest_quotes(tickers, feed=None):
         quote_reads["count"] += 1
-        price = 100.0 if quote_reads["count"] == 1 else 101.0
+        price = 346.0 if quote_reads["count"] == 1 else 347.0
         return {
             ticker: {
                 "price": price,
@@ -3655,20 +3655,18 @@ def test_execute_weights_accepts_fresh_price_drift_and_resizes_quantity(
             id="accepted-drift-order",
             status="accepted",
             type="limit",
-            limit_price=101.0,
+            limit_price=347.0,
         )
 
     monkeypatch.setattr(executor.trading_client, "submit_order", submit_order)
-    result = executor.execute_weights(
-        PortfolioWeights(weights=np.array([0.1]), tickers=["AAPL"])
-    )
+    result = executor.execute_single_buy("AAPL", 10.0)
 
     assert quote_reads["count"] == 2
     assert len(submitted) == 1
-    assert submitted[0].limit_price == 101.0
-    assert submitted[0].qty == 9.900990
-    assert submitted[0].qty * submitted[0].limit_price <= 1000.0
-    assert result["orders"][0]["price"] == 101.0
+    assert submitted[0].limit_price == 347.0
+    assert submitted[0].qty == 0.028818
+    assert submitted[0].qty * submitted[0].limit_price <= 10.0
+    assert result["orders"][0]["price"] == 347.0
 \n\ndef test_open_order_snapshot_api_failure_blocks_before_market_data_or_submission(
     alpaca_env, monkeypatch
 ):

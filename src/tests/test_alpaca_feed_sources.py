@@ -311,6 +311,14 @@ QUOTE_TEST_SYMBOLS = ("AAPL", "GOOGL", "MSFT", "AMZN", "TSLA", "NVDA", "META")
             "invalid", "quote_unavailable", False, "non_finite_ask", id="non-finite-ask",
         ),
         pytest.param(
+            float("nan"), 100.1, "2026-11-09T14:59:00Z",
+            "invalid", "quote_unavailable", False, "non_finite_bid", id="non-finite-bid",
+        ),
+        pytest.param(
+            99.9, 0.0, "2026-11-09T14:59:00Z",
+            "invalid", "quote_unavailable", False, "non_positive_ask", id="non-positive-ask",
+        ),
+        pytest.param(
             99.9, 100.1, None,
             "invalid", "quote_unavailable", False, "missing_timestamp", id="missing-timestamp",
         ),

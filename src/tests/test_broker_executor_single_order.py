@@ -139,6 +139,51 @@ def test_p4_2_cli_passes_validated_strategy_universe_to_executor(monkeypatch):
     assert captured["configured_symbols"] == ["AAPL", "MSFT"]
 
 
+def test_p4_2_cli_reports_unresolved_submission_without_claiming_acknowledgement(monkeypatch, capsys):
+    from types import SimpleNamespace
+
+    class FakeExecutor:
+        def __init__(self, **_kwargs):
+            self.trading_client = object()
+
+        def _assert_paper_mutation_allowed(self):
+            pass
+
+        def execute_single_buy(self, *_args):
+            return {
+                "orders": [{
+                    "ticker": "AAPL",
+                    "side": "buy",
+                    "quantity": 0.028791,
+                    "client_order_id": "unresolved-client-id",
+                    "order_id": None,
+                    "status": "unresolved",
+                }]
+            }
+
+    monkeypatch.setattr(single_buy_cli, "_paper_credentials", lambda: ("paper-key", "paper-secret"))
+    monkeypatch.setattr(single_buy_cli, "load_effective_environment", lambda _root: {})
+    monkeypatch.setattr(
+        single_buy_cli, "load_strategy_config", lambda _env: SimpleNamespace(tickers=["AAPL"])
+    )
+    monkeypatch.setattr(single_buy_cli, "BrokerExecutor", FakeExecutor)
+    monkeypatch.setattr(single_buy_cli, "install_stop_signal_handlers", lambda _event: None)
+    monkeypatch.setattr(
+        single_buy_cli,
+        "run_preflight",
+        lambda *_args: {"overall": "PASS", "checks_passed": 5, "checks_total": 5},
+    )
+
+    result = single_buy_cli.main([
+        "--symbol", "AAPL", "--notional-usd", "10.00", "--execute-paper-order"
+    ])
+
+    output = capsys.readouterr().out
+    assert result == 2
+    assert "SUBMISSION: unresolved; broker acknowledgement was not confirmed" in output
+    assert "one Paper order acknowledged and persisted" not in output
+
+
 def test_execution_price_marks_request_realtime_iex_quotes():
     captured = {}
 

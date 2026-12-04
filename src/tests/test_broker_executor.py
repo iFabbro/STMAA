@@ -3634,7 +3634,7 @@ def test_execute_weights_accepts_fresh_price_drift_and_resizes_quantity(
 
     def latest_quotes(tickers, feed=None):
         quote_reads["count"] += 1
-        price = 346.0 if quote_reads["count"] == 1 else 347.0
+        price = 346.0 if quote_reads["count"] == 1 else 347.325
         return {
             ticker: {
                 "price": price,
@@ -3653,7 +3653,7 @@ def test_execute_weights_accepts_fresh_price_drift_and_resizes_quantity(
             id="accepted-drift-order",
             status="accepted",
             type="limit",
-            limit_price=347.0,
+            limit_price=347.32,
         )
 
     monkeypatch.setattr(executor.trading_client, "submit_order", submit_order)
@@ -3661,10 +3661,10 @@ def test_execute_weights_accepts_fresh_price_drift_and_resizes_quantity(
 
     assert quote_reads["count"] == 2
     assert len(submitted) == 1
-    assert submitted[0].limit_price == 347.0
-    assert submitted[0].qty == 0.028818
+    assert submitted[0].limit_price == 347.32
+    assert submitted[0].qty == 0.028791
     assert submitted[0].qty * submitted[0].limit_price <= 10.0
-    assert result["orders"][0]["price"] == 347.0
+    assert result["orders"][0]["price"] == 347.32
 
 
 def test_open_order_snapshot_api_failure_blocks_before_market_data_or_submission(

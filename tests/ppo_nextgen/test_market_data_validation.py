@@ -4,7 +4,11 @@ from datetime import date, datetime, timedelta, timezone
 import pytest
 
 from ppo_nextgen.market_data.models import BarRecord, CorporateAction
-from ppo_nextgen.market_data.validation import validate_bar, validate_corporate_action
+from ppo_nextgen.market_data.validation import (
+    validate_bar,
+    validate_bar_batch,
+    validate_corporate_action,
+)
 
 UTC = timezone.utc
 T = datetime(2026, 1, 5, 21, 0, tzinfo=UTC)
@@ -221,3 +225,38 @@ def test_non_string_corporate_action_availability_basis_rejected(valid_split):
         validate_corporate_action(
             replace(valid_split, availability_basis=[])
         )
+
+
+def test_valid_bar_batch_accepts_sorted_multi_asset_records(valid_bar):
+    msft_bar = replace(
+        valid_bar,
+        instrument_id="US5949181045",
+        provider_symbol="MSFT",
+    )
+    validate_bar_batch([valid_bar, msft_bar])
+
+
+def test_bar_batch_rejects_duplicate_instrument_session_timeframe(valid_bar):
+    with pytest.raises(ValueError, match="duplicate bar"):
+        validate_bar_batch([valid_bar, valid_bar])
+
+
+def test_bar_batch_rejects_out_of_order_records(valid_bar):
+    next_close = T + timedelta(days=1)
+    next_bar = replace(
+        valid_bar,
+        session_date=date(2026, 1, 6),
+        provider_bar_timestamp_utc=next_close,
+        session_open_at_utc=next_close - timedelta(hours=6, minutes=30),
+        session_close_at_utc=next_close,
+        available_at_utc=next_close + timedelta(minutes=15),
+        retrieved_at_utc=next_close + timedelta(minutes=20),
+    )
+    with pytest.raises(ValueError, match="ordered by instrument/session/timeframe"):
+        validate_bar_batch([next_bar, valid_bar])
+
+
+def test_bar_batch_validates_each_record(valid_bar):
+    invalid_bar = replace(valid_bar, close=float("nan"))
+    with pytest.raises(ValueError, match="close must be a finite number"):
+        validate_bar_batch([invalid_bar])

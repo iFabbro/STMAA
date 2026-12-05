@@ -78,6 +78,7 @@ def test_raw_snapshot_is_content_addressed_and_immutable(tmp_path, response):
     assert (tmp_path / first["path"]).read_bytes() == response.payload
     assert first["sha256"] == sha256(response.payload).hexdigest()
     assert first["size_bytes"] == len(response.payload)
+    assert first["row_count"] == "UNKNOWN"
 
 
 def test_raw_snapshot_rejects_conflicting_existing_content(tmp_path, response):
@@ -200,7 +201,7 @@ def test_manifest_rejects_feed_mismatch(request_data, response, canonical_bar):
         "path": f"raw/{mismatched.sha256}.bin",
         "sha256": mismatched.sha256,
         "size_bytes": mismatched.byte_length,
-        "row_count": 0,
+        "row_count": "UNKNOWN",
     }
     canonical = {
         "path": "canonical/daily_bars-" + "c" * 64 + ".jsonl",

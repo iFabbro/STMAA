@@ -122,7 +122,7 @@ def test_latest_quote_request_can_select_realtime_iex_for_execution():
     assert captured["feed"] == "iex"
 
 
-def _quote_feed(quotes, now, tickers=None):
+def _quote_feed(quotes, now, tickers=None, feed_name=None):
     feed = object.__new__(AlpacaFeed)
 
     class Client:
@@ -132,7 +132,9 @@ def _quote_feed(quotes, now, tickers=None):
     feed.client = Client()
     feed._get_prev_close = lambda tickers, quote_timestamps=None: {}
     requested_tickers = list(quotes) if tickers is None else list(tickers)
-    return feed.get_latest_quotes(requested_tickers, now=pd.Timestamp(now))
+    return feed.get_latest_quotes(
+        requested_tickers, now=pd.Timestamp(now), feed=feed_name
+    )
 
 
 def test_quote_quality_accepts_delayed_sip_age_within_twenty_minutes():
@@ -239,6 +241,28 @@ def test_execution_contract_rejects_spread_above_two_percent():
     assert result["quality_status"] == "wide_spread"
     assert result["execution_eligible"] is False
     assert result["execution_status"] == "wide_spread"
+
+
+def test_iex_execution_quote_is_blocked_outside_regular_session_without_provider_call():
+    feed = object.__new__(AlpacaFeed)
+    provider_calls = []
+
+    class Client:
+        def get_stock_latest_quote(self, request):
+            provider_calls.append(request)
+            return {}
+
+    feed.client = Client()
+    result = feed.get_latest_quotes(
+        ["AAPL"],
+        now=pd.Timestamp("2026-12-04T07:25:56Z"),
+        feed="iex",
+    )["AAPL"]
+
+    assert provider_calls == []
+    assert result["execution_eligible"] is False
+    assert result["execution_status"] == "outside_regular_session"
+    assert result["quote_validation_reason"] == "iex_feed_outside_regular_session"
 
 
 def test_missing_symbol_quote_returns_complete_fail_closed_contract():

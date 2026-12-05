@@ -1,9 +1,9 @@
 # STMAA — Roadmap operativa
 
-**Versione:** 4.1 — sequenza tecnica PR #445–#454 e CI registrate (5 dicembre 2026)  
+**Versione:** 4.2 — checkpoint PPO NextGen N1 dopo PR #457 (5 dicembre 2026)  
 **Repository:** `iFabbro/STMAA`  
-**Baseline main aggiornata:** `87c8722370f39ed2130ffd2bb8008349bf5566cd` (merge PR #454)  
-**Ultime PR merged rilevanti:** sequenza [#445–#454](https://github.com/iFabbro/STMAA/pulls?q=is%3Apr+is%3Amerged+445..454); ultimo merge [#454](https://github.com/iFabbro/STMAA/pull/454)  
+**Baseline main aggiornata:** `3b5896696baa29f3f39fa0da0bc97fd90f0a223e` (merge PR #457)  
+**Ultime PR merged rilevanti:** [#457 — PPO NextGen N1](https://github.com/iFabbro/STMAA/pull/457); sequenza precedente [#445–#454](https://github.com/iFabbro/STMAA/pulls?q=is%3Apr+is%3Amerged+445..454)  
 **Documentazione tecnica primaria:** [README.md](README.md)  
 **Handoff corrente:** [docs/STMAA_AI_HANDOFF_2026-12-02.md](docs/STMAA_AI_HANDOFF_2026-12-02.md)
 
@@ -165,6 +165,16 @@ Non è autorizzato un rerun automatico. Un eventuale nuovo test Paper richiede u
 ### P5 — Ricerca quantitativa PPO
 
 Resta congelata. Nessun training, tuning, hyperparameter search o attivazione holdout. I risultati A04 mostrano sensibilità al seed e non dimostrano un edge economico robusto. Qualsiasi esperimento futuro richiede ipotesi, benchmark, costi, protocollo e criteri statistici definiti prima dell'esecuzione.
+
+### PPO NextGen — workstream offline separato dal P5 legacy
+
+**N1 — CLOSED — PASS WITH RESIDUAL RISKS**, tramite PR [#457](https://github.com/iFabbro/STMAA/pull/457), squash merge `3b5896696baa29f3f39fa0da0bc97fd90f0a223e`. CI PR-head `49487ec847c97cc1c1a99e0112ee27efe30b228e`: Ruff, Ubuntu, macOS ARM, macOS Intel, Secrets scan, Security Baseline e Security Static Analysis tutti `success`.
+
+Il perimetro N1 comprende contratto provider-neutral, modelli e validatori canonici, calendario NYSE, disponibilità causale, allineamento multi-asset con stati espliciti e fail-closed, corporate actions causali, split normalization separata dai raw execution bars, artefatti canonici content-addressed e manifest di provenienza con versioni calendario/timezone.
+
+**Limiti:** nessun provider esterno concreto integrato o verificato; copertura storica point-in-time, universo delisted e copertura upstream delle corporate actions restano `UNKNOWN`. Il completamento N1 non dimostra copertura/completeness del dataset, edge economico o redditività.
+
+**Prossimo checkpoint approvato:** N2 — feature OHLCV e pattern numerici causali, senza training, broker/Paper access, holdout o modifiche al PPO legacy. P5 legacy resta FROZEN/DEFERRED e non viene riaperto.
 
 ---
 

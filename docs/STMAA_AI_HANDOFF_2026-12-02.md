@@ -1,9 +1,9 @@
 # STMAA — AI Handoff & Continuity
 
-**Aggiornato:** 5 dicembre 2026 — PR #445–#454 e CI verificati; P4.2 resta BLOCKED  
+**Aggiornato:** 5 dicembre 2026 — PR #457 merged; N1 PPO NextGen chiuso con rischi residui  
 **Repository:** `iFabbro/STMAA`  
-**Baseline main corrente:** `87c8722370f39ed2130ffd2bb8008349bf5566cd`  
-**Ultima PR merged:** [#454 — classify Alpaca 422 submission rejections](https://github.com/iFabbro/STMAA/pull/454)  
+**Baseline main corrente:** `3b5896696baa29f3f39fa0da0bc97fd90f0a223e`  
+**Ultima PR merged:** [#457 — complete N1 alignment and provenance foundations](https://github.com/iFabbro/STMAA/pull/457)  
 **Roadmap corrente:** [ROADMAP.md](../ROADMAP.md)
 
 ## 1. Stato corrente
@@ -13,6 +13,7 @@
 - P3 — Affidabilità operativa: **CLOSED — P3.1–P3.4 COMPLETE** nei rispettivi perimetri documentati. P3.4 è stato integrato tramite PR #437; i limiti e i rischi residui restano espliciti nella Roadmap e nel runbook. La chiusura P3 non equivale a validazione Paper o autorizzazione broker.
 - P4 — Validazione Paper controllata: **ACTIVE — P4.1 PASS; P4.2 BLOCKED**. Il tentativo BUY AAPL del 4 dicembre è stato arrestato prima della conferma di submission per quotazione/prezzo AAPL non valido. La posizione Paper FILLED del 3 dicembre è preesistente e resta separata.
 - P5 — Ricerca quantitativa PPO: congelata; nessun training/tuning/retraining.
+- PPO NextGen — workstream offline separato: **N1 CLOSED — PASS WITH RESIDUAL RISKS** tramite PR #457; N2 è il prossimo task approvato. Nessun provider concreto o copertura storica upstream è stato verificato; i relativi campi restano `UNKNOWN`.
 
 ### P4.1 — Paper Shadow Pilot (3 dicembre 2026)
 
@@ -190,3 +191,13 @@ Tutte le PR #445–#454 risultano merged su `main`. Per ciascun PR head GitHub e
 Merge finale della sequenza: PR #454, commit `87c8722370f39ed2130ffd2bb8008349bf5566cd`. Nessuna di queste evidenze CI equivale a un test Paper end-to-end o a una nuova autorizzazione broker.
 
 **Confini invariati:** P4.2 resta **BLOCKED** e l'autorizzazione one-shot è consumata. Nessun nuovo ordine, retry, cancel, replace, SELL, close, liquidazione, preflight o altra broker operation è autorizzato. Ogni futura operazione Paper richiede una nuova autorizzazione esplicita, separata e specifica. P4.1 resta PASS; P5 resta FROZEN/DEFERRED; A08 resta chiuso nel perimetro documentale con gap dichiarati.
+
+## 10. PPO NextGen — N1 closeout (5 dicembre 2026)
+
+PR [#457](https://github.com/iFabbro/STMAA/pull/457) è stata squash-merged su `main` con commit `3b5896696baa29f3f39fa0da0bc97fd90f0a223e`; PR head `49487ec847c97cc1c1a99e0112ee27efe30b228e`. CI run `47532059080`: Ruff, Ubuntu, macOS ARM e macOS Intel `success`; Secrets scan, Security Baseline e Security Static Analysis `success`.
+
+N1 è **CLOSED — PASS WITH RESIDUAL RISKS**: contratto provider-neutral; modelli/validatori canonici; calendario NYSE e sequenza sessioni; allineamento multi-asset e missing-session esplicito fail-closed; filtri causali di disponibilità e corporate actions; split normalization causale senza alterare i raw execution bars; serializzazione canonica content-addressed e manifest v2 con lineage e versioni calendario/timezone.
+
+**Limiti non chiusi da PR #457:** nessuna integrazione concreta di provider esterno; copertura storica point-in-time/delisted e completezza upstream delle corporate actions non verificate; raw payload row count e coperture non dimostrate restano `UNKNOWN`. Nessuna affermazione di dataset completo o assenza di survivorship bias.
+
+**Prossimo task approvato:** N2 — feature OHLCV e pattern numerici causali. Restano esclusi training, tuning, broker/Paper access, holdout activation e modifiche al PPO legacy. P5 legacy rimane FROZEN/DEFERRED.

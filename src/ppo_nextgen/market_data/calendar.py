@@ -1,9 +1,13 @@
 """NYSE session calendar with timezone-aware UTC boundaries and version metadata."""
 
+import re
 from datetime import date, datetime, timedelta, timezone
 from importlib.metadata import PackageNotFoundError, version
+from pathlib import Path
+from zoneinfo import TZPATH
 
 import pandas_market_calendars as mcal
+import pytz
 
 _NYSE = mcal.get_calendar("NYSE")
 _EXCHANGE_TIMEZONE = "America/New_York"
@@ -16,8 +20,28 @@ def _distribution_version(distribution: str) -> str:
         return "UNKNOWN"
 
 
+def _zoneinfo_database_version() -> str:
+    """Identify the active system zoneinfo database when its release is exposed."""
+    for root in TZPATH:
+        root_path = Path(root)
+        version_file = root_path / "tzdata.zi"
+        if version_file.is_file():
+            first_line = version_file.read_text(encoding="utf-8").splitlines()[0]
+            match = re.match(r"# version\s+(\S+)", first_line)
+            if match:
+                return match.group(1)
+        if (root_path / _EXCHANGE_TIMEZONE).is_file():
+            return "UNKNOWN"
+    package_version = _distribution_version("tzdata")
+    return (
+        f"tzdata-package-{package_version}"
+        if package_version != "UNKNOWN"
+        else "UNKNOWN"
+    )
+
+
 def nyse_calendar_metadata() -> dict[str, str]:
-    """Return reproducibility metadata without guessing the system tzdb version."""
+    """Return actual calendar/timezone provenance without guessing system versions."""
     return {
         "calendar_id": "NYSE",
         "calendar_provider": "pandas_market_calendars",
@@ -25,7 +49,10 @@ def nyse_calendar_metadata() -> dict[str, str]:
             "pandas_market_calendars"
         ),
         "exchange_timezone": _EXCHANGE_TIMEZONE,
-        "timezone_database_version": _distribution_version("tzdata"),
+        "calendar_timezone_database_version": getattr(
+            pytz, "OLSON_VERSION", "UNKNOWN"
+        ),
+        "zoneinfo_timezone_database_version": _zoneinfo_database_version(),
     }
 
 

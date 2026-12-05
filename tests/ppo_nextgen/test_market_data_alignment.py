@@ -3,6 +3,7 @@ from datetime import date, datetime, timedelta, timezone
 
 import pytest
 
+from ppo_nextgen.market_data.models import BarRecord
 from ppo_nextgen.market_data.alignment import (
     InstrumentCoverage,
     MissingSessionDataError,

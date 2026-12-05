@@ -260,3 +260,33 @@ def test_bar_batch_validates_each_record(valid_bar):
     invalid_bar = replace(valid_bar, close=float("nan"))
     with pytest.raises(ValueError, match="close must be a finite number"):
         validate_bar_batch([invalid_bar])
+
+
+def test_bar_currency_must_be_three_uppercase_letters(valid_bar):
+    with pytest.raises(ValueError, match="3-letter uppercase"):
+        validate_bar(replace(valid_bar, currency="usd"))
+
+
+def test_bar_timeframe_must_be_daily(valid_bar):
+    with pytest.raises(ValueError, match="only 1Day timeframe"):
+        validate_bar(replace(valid_bar, timeframe="5Min"))
+
+
+def test_provider_timestamp_must_belong_to_session_date(valid_bar):
+    with pytest.raises(ValueError, match="does not belong to session_date"):
+        validate_bar(
+            replace(
+                valid_bar,
+                provider_bar_timestamp_utc=T - timedelta(days=1),
+            )
+        )
+
+
+def test_provider_timestamp_must_not_follow_session_close(valid_bar):
+    with pytest.raises(ValueError, match="after session close"):
+        validate_bar(
+            replace(
+                valid_bar,
+                provider_bar_timestamp_utc=T + timedelta(seconds=1),
+            )
+        )

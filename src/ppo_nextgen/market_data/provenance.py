@@ -72,7 +72,9 @@ def _write_immutable(path: Path, payload: bytes) -> None:
             raise RuntimeError("Existing provenance artifact is corrupt") from exc
 
 
-def _validate_artifact_metadata(metadata: dict[str, Any], field: str) -> None:
+def _validate_artifact_metadata(
+    metadata: dict[str, Any], field: str, *, allow_unknown_rows: bool = False
+) -> None:
     if not isinstance(metadata, dict) or set(metadata) != _ARTIFACT_FIELDS:
         raise ValueError(f"{field} metadata has an invalid shape")
     path = metadata["path"]
@@ -87,6 +89,8 @@ def _validate_artifact_metadata(metadata: dict[str, Any], field: str) -> None:
         raise ValueError(f"{field}.sha256 must be a lowercase SHA-256 digest")
     for key in ("size_bytes", "row_count"):
         value = metadata[key]
+        if key == "row_count" and allow_unknown_rows and value == "UNKNOWN":
+            continue
         if isinstance(value, bool) or not isinstance(value, int) or value < 0:
             raise ValueError(f"{field}.{key} must be a non-negative integer")
 
@@ -103,7 +107,7 @@ def persist_raw_snapshot(
         "path": relative_path.as_posix(),
         "sha256": response.sha256,
         "size_bytes": response.byte_length,
-        "row_count": 0,
+        "row_count": "UNKNOWN",
     }
 
 
@@ -209,17 +213,21 @@ def build_data_manifest(
         raise ValueError("source_revision must be a 40- or 64-character git revision")
     if not isinstance(transformation_version, str) or not transformation_version.strip():
         raise ValueError("transformation_version must be non-empty")
-    _validate_artifact_metadata(raw_snapshot, "raw_snapshot")
+    _validate_artifact_metadata(
+        raw_snapshot, "raw_snapshot", allow_unknown_rows=True
+    )
     if raw_snapshot != {
         "path": f"raw/{response.sha256}.bin",
         "sha256": response.sha256,
         "size_bytes": response.byte_length,
-        "row_count": 0,
+        "row_count": "UNKNOWN",
     }:
         raise ValueError("raw_snapshot metadata does not match response")
     _validate_artifact_metadata(canonical_artifact, "canonical_artifact")
-    if not canonical_artifact["path"].startswith("canonical/daily_bars-"):
-        raise ValueError("canonical_artifact must reference daily_bars")
+    if canonical_artifact["path"] != (
+        f"canonical/daily_bars-{canonical_artifact['sha256']}.jsonl"
+    ):
+        raise ValueError("canonical_artifact path must bind its SHA-256 digest")
     calendar = _validate_calendar_metadata(
         calendar_metadata or nyse_calendar_metadata()
     )
@@ -239,7 +247,9 @@ def build_data_manifest(
             raise ValueError("corporate actions response has an invalid type")
         if action_request.feed != action_response.feed:
             raise ValueError("corporate actions request and response feed do not match")
-        _validate_artifact_metadata(action_raw, "corporate_actions.raw_snapshot")
+        _validate_artifact_metadata(
+            action_raw, "corporate_actions.raw_snapshot", allow_unknown_rows=True
+        )
         if action_raw != {
             "path": f"raw/{action_response.sha256}.bin",
             "sha256": action_response.sha256,
@@ -251,8 +261,10 @@ def build_data_manifest(
             _validate_artifact_metadata(
                 action_canonical, "corporate_actions.canonical_artifact"
             )
-            if not action_canonical["path"].startswith("canonical/corporate_actions-"):
-                raise ValueError("corporate actions artifact path is invalid")
+            if action_canonical["path"] != (
+                f"canonical/corporate_actions-{action_canonical['sha256']}.jsonl"
+            ):
+                raise ValueError("corporate actions artifact path must bind its SHA-256 digest")
         corporate_actions_data = {
             "status": "CAPTURED",
             "request": _request_data(action_request),

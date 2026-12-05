@@ -10,6 +10,7 @@ from datetime import date, datetime
 from pathlib import Path, PurePosixPath
 from typing import Any
 
+from .alignment import InstrumentCoverage
 from .calendar import nyse_calendar_metadata
 from .models import BarRecord, CorporateAction
 from .provider import CorporateActionsRequest, DailyBarsRequest, RawProviderPayload
@@ -202,6 +203,7 @@ def build_data_manifest(
     transformation_version: str = "1.0.0",
     transformation_parameters: dict[str, Any] | None = None,
     universe_metadata: dict[str, Any] | None = None,
+    instrument_coverage: Sequence[InstrumentCoverage] | None = None,
 ) -> dict[str, Any]:
     """Bind source requests, raw/canonical artifacts, actions and runtime versions."""
     if not isinstance(request, DailyBarsRequest):
@@ -279,7 +281,42 @@ def build_data_manifest(
             "canonical_artifact": action_canonical or "UNKNOWN",
         }
 
-    if universe_metadata is None:
+    if instrument_coverage is not None:
+        if universe_metadata is not None:
+            raise ValueError("provide instrument_coverage or universe_metadata, not both")
+        if (
+            not isinstance(instrument_coverage, Sequence)
+            or not instrument_coverage
+        ):
+            raise ValueError("instrument_coverage must be a non-empty sequence")
+        if any(not isinstance(item, InstrumentCoverage) for item in instrument_coverage):
+            raise ValueError("instrument_coverage entries have an invalid type")
+        identifiers = [item.instrument_id for item in instrument_coverage]
+        if len(identifiers) != len(set(identifiers)):
+            raise ValueError("instrument_coverage contains duplicate instruments")
+        ordered_coverage = sorted(
+            instrument_coverage, key=lambda item: item.instrument_id
+        )
+        universe_metadata = {
+            "point_in_time_membership": "CAPTURED",
+            "effective_date_sources": sorted(
+                {item.source for item in ordered_coverage}
+            ),
+            "coverage": [
+                {
+                    "instrument_id": item.instrument_id,
+                    "active_from": item.active_from.isoformat(),
+                    "active_through": (
+                        item.active_through.isoformat()
+                        if item.active_through is not None else None
+                    ),
+                    "source": item.source,
+                    "source_sha256": item.source_sha256,
+                }
+                for item in ordered_coverage
+            ],
+        }
+    elif universe_metadata is None:
         universe_metadata = {
             "point_in_time_membership": "UNKNOWN",
             "effective_date_source": "UNKNOWN",

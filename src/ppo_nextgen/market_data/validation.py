@@ -1,22 +1,25 @@
-""""Fail-closed validation for canonical PPO NextGen market data."""
+"""Fail-closed validation for canonical PPO NextGen market data."""
 import math
 import re
 from collections.abc import Sequence
 from datetime import date, datetime, timezone
 from numbers import Real
+from zoneinfo import ZoneInfo
 
 from .calendar import nyse_session_bounds
 from .models import BarRecord, CorporateAction
 
 _SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
+_CURRENCY_RE = re.compile(r"^[A-Z]{3}$")
 _ALLOWED_AVAILABILITY = {"provider_observed", "policy_conservative"}
 _ALLOWED_STATUSES = {"tradable", "non_tradable"}
 _ALLOWED_ADJUSTMENTS = {"raw"}
-_CURRENCY_RE = re.compile(r"^[A-Z]{3}$")
 _ALLOWED_ACTIONS = {
     "split", "reverse_split", "dividend", "spin_off",
     "merger", "symbol_change", "delisting", "special_distribution",
 }
+_DAILY_TIMEFRAME = "1Day"
+_EXCHANGE_TIMEZONE = ZoneInfo("America/New_York")
 
 
 def _require_utc(value: datetime, field: str) -> None:
@@ -56,6 +59,11 @@ def validate_bar(record: BarRecord) -> None:
     ):
         _require_text(getattr(record, field), field)
 
+    if not _CURRENCY_RE.fullmatch(record.currency):
+        raise ValueError("currency must be a 3-letter uppercase code")
+    if record.timeframe != _DAILY_TIMEFRAME:
+        raise ValueError("only 1Day timeframe is accepted")
+
     if not isinstance(record.session_date, date) or isinstance(record.session_date, datetime):
         raise ValueError("session_date must be a date")
 
@@ -70,6 +78,16 @@ def validate_bar(record: BarRecord) -> None:
         raise ValueError("session_date is not an NYSE trading session")
     if (record.session_open_at_utc, record.session_close_at_utc) != expected_bounds:
         raise ValueError("session boundaries do not match NYSE calendar")
+
+    provider_timestamp = record.provider_bar_timestamp_utc
+    if provider_timestamp.astimezone(_EXCHANGE_TIMEZONE).date() != record.session_date:
+        raise ValueError("provider_bar_timestamp_utc does not belong to session_date")
+    if provider_timestamp > record.session_close_at_utc:
+        raise ValueError("provider_bar_timestamp_utc is after session close")
+    if not (
+        provider_timestamp <= record.available_at_utc <= record.retrieved_at_utc
+    ):
+        raise ValueError("provider bar timestamp must precede availability and retrieval")
     if not (
         record.session_open_at_utc < record.session_close_at_utc
         <= record.available_at_utc <= record.retrieved_at_utc

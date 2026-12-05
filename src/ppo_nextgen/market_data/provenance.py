@@ -254,7 +254,7 @@ def build_data_manifest(
             "path": f"raw/{action_response.sha256}.bin",
             "sha256": action_response.sha256,
             "size_bytes": action_response.byte_length,
-            "row_count": 0,
+            "row_count": "UNKNOWN",
         }:
             raise ValueError("corporate actions raw snapshot does not match response")
         if action_canonical is not None:

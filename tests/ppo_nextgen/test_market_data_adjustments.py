@@ -116,3 +116,33 @@ def test_non_utc_decision_time_is_rejected(bar, split):
         causal_feature_ohlcv(
             bar, [split], CLOSE.replace(tzinfo=timezone(timedelta(hours=1)))
         )
+
+
+def test_split_normalized_prior_close_is_continuous_with_post_split_raw_close(
+    bar, split
+):
+    prior = causal_feature_ohlcv(
+        bar, [split], SPLIT_EFFECTIVE + timedelta(seconds=1)
+    )
+    post_close = datetime(2026, 1, 6, 21, 0, tzinfo=UTC)
+    post_split_bar = replace(
+        bar,
+        session_date=date(2026, 1, 6),
+        provider_bar_timestamp_utc=post_close,
+        session_open_at_utc=post_close - timedelta(hours=6, minutes=30),
+        session_close_at_utc=post_close,
+        available_at_utc=post_close + timedelta(minutes=15),
+        retrieved_at_utc=post_close + timedelta(minutes=20),
+        open=50.0,
+        high=55.0,
+        low=45.0,
+        close=52.5,
+        volume=2_000_000,
+        source_row_sha256="d" * 64,
+    )
+    current = causal_feature_ohlcv(
+        post_split_bar, [split], post_close + timedelta(minutes=15)
+    )
+
+    assert prior.close == current.close
+    assert prior.volume == current.volume

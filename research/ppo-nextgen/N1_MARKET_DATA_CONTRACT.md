@@ -71,7 +71,7 @@ Dataset manifest must include:
 - provider, feed, exact request, timeframe, adjustment request, adapter version and UTC retrieval timestamp;
 - instrument universe, point-in-time membership status and effective-date source; unverifiable values must be `UNKNOWN`;
 - requested inclusive/exclusive date range;
-- exchange calendar identity, calendar-library version, exchange timezone and timezone-database version where available; unavailable versions must be `UNKNOWN`, never guessed;
+- exchange calendar identity/library version, calendar timezone database version, and active system zoneinfo database version where available; unavailable versions must be `UNKNOWN`, never guessed;
 - corporate-action request/provider/feed/adapter/retrieval metadata, immutable raw snapshot and canonical event artifact; if unavailable or not verified, record `UNKNOWN`;
 - immutable raw snapshot path, byte size and SHA-256; raw row count remains `UNKNOWN` unless parsed and independently established;
 - canonical artifact path, byte size, exact row count and SHA-256;

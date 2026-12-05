@@ -137,3 +137,23 @@ def test_non_session_date_rejected(coverage):
         align_multi_asset_bars(
             [], coverage, [date(2026, 1, 1)], fail_on_missing=False
         )
+
+
+def test_incomplete_expected_session_sequence_is_rejected(coverage):
+    with pytest.raises(ValueError, match="omit an expected NYSE session"):
+        align_multi_asset_bars(
+            [], coverage, [date(2026, 1, 5), date(2026, 1, 7)],
+            fail_on_missing=False,
+        )
+
+
+def test_bar_outside_instrument_active_dates_is_rejected(coverage):
+    post_delisting_bar = make_bar(
+        "C", "CCC", date(2026, 1, 6), CLOSE_2
+    )
+    with pytest.raises(ValueError, match="conflicts with instrument active dates"):
+        align_multi_asset_bars(
+            [post_delisting_bar], coverage,
+            [date(2026, 1, 5), date(2026, 1, 6)],
+            fail_on_missing=False,
+        )

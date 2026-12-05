@@ -174,7 +174,8 @@ def _request_data(
 def _validate_calendar_metadata(metadata: dict[str, str]) -> dict[str, str]:
     required = {
         "calendar_id", "calendar_provider", "calendar_provider_version",
-        "exchange_timezone", "timezone_database_version",
+        "exchange_timezone", "calendar_timezone_database_version",
+        "zoneinfo_timezone_database_version",
     }
     if not isinstance(metadata, dict) or set(metadata) != required:
         raise ValueError("calendar metadata has an invalid shape")
@@ -231,7 +232,7 @@ def build_data_manifest(
     ):
         raise ValueError("canonical_artifact path must bind its SHA-256 digest")
     calendar = _validate_calendar_metadata(
-        calendar_metadata or nyse_calendar_metadata()
+        nyse_calendar_metadata() if calendar_metadata is None else calendar_metadata
     )
 
     corporate_actions_data: dict[str, Any]

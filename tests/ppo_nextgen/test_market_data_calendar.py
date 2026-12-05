@@ -44,4 +44,5 @@ def test_calendar_metadata_records_library_and_timezone_versions():
     assert metadata["calendar_provider"] == "pandas_market_calendars"
     assert metadata["calendar_provider_version"]
     assert metadata["exchange_timezone"] == "America/New_York"
-    assert metadata["timezone_database_version"]
+    assert metadata["calendar_timezone_database_version"]
+    assert metadata["zoneinfo_timezone_database_version"]

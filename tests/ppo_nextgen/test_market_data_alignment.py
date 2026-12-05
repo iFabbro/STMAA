@@ -76,7 +76,6 @@ def test_alignment_preserves_different_listing_and_delisting_dates(coverage):
 def test_active_missing_session_fails_closed_and_is_not_forward_filled(coverage):
     bars = [
         make_bar("A", "AAA", date(2026, 1, 5), CLOSE_1),
-        make_bar("A", "AAA", date(2026, 1, 6), CLOSE_2),
         make_bar("B", "BBB", date(2026, 1, 6), CLOSE_2),
         make_bar("C", "CCC", date(2026, 1, 5), CLOSE_1),
     ]
@@ -85,11 +84,11 @@ def test_active_missing_session_fails_closed_and_is_not_forward_filled(coverage)
             bars, coverage, [date(2026, 1, 5), date(2026, 1, 6)]
         )
     assert error.value.result.quality_failures == (
-        ("B", date(2026, 1, 5)),
+        ("A", date(2026, 1, 6)),
     )
     missing_cell = next(
         cell for cell in error.value.result.cells
-        if cell.instrument_id == "B" and cell.session_date == date(2026, 1, 5)
+        if cell.instrument_id == "A" and cell.session_date == date(2026, 1, 6)
     )
     assert missing_cell.status == "provider_missing"
     assert missing_cell.bar is None
@@ -98,7 +97,6 @@ def test_active_missing_session_fails_closed_and_is_not_forward_filled(coverage)
 def test_sourced_halt_is_explicit_not_provider_omission(coverage):
     bars = [
         make_bar("A", "AAA", date(2026, 1, 5), CLOSE_1),
-        make_bar("A", "AAA", date(2026, 1, 6), CLOSE_2),
         make_bar("B", "BBB", date(2026, 1, 6), CLOSE_2),
         make_bar("C", "CCC", date(2026, 1, 5), CLOSE_1),
     ]
@@ -109,11 +107,11 @@ def test_sourced_halt_is_explicit_not_provider_omission(coverage):
     )
     result = align_multi_asset_bars(
         bars, coverage, [date(2026, 1, 5), date(2026, 1, 6)],
-        status_evidence={("B", date(2026, 1, 5)): evidence},
+        status_evidence={("A", date(2026, 1, 6)): evidence},
     )
     cell = next(
         cell for cell in result.cells
-        if cell.instrument_id == "B" and cell.session_date == date(2026, 1, 5)
+        if cell.instrument_id == "A" and cell.session_date == date(2026, 1, 6)
     )
     assert cell.status == "halted_no_trade"
     assert cell.evidence == evidence

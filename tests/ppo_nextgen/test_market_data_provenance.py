@@ -133,7 +133,8 @@ def test_manifest_binds_canonical_artifact_and_calendar(
     assert manifest["calendar"]["calendar_id"] == "NYSE"
     assert manifest["calendar"]["exchange_timezone"] == "America/New_York"
     assert "calendar_provider_version" in manifest["calendar"]
-    assert "timezone_database_version" in manifest["calendar"]
+    assert "calendar_timezone_database_version" in manifest["calendar"]
+    assert "zoneinfo_timezone_database_version" in manifest["calendar"]
     assert manifest["corporate_actions"]["status"] == "UNKNOWN"
     assert manifest["instrument_universe"]["point_in_time_membership"] == "CAPTURED"
     assert manifest["instrument_universe"]["coverage"][0]["source_sha256"] == "c" * 64

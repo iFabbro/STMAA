@@ -3,6 +3,7 @@ from hashlib import sha256
 
 import pytest
 
+from ppo_nextgen.market_data.alignment import InstrumentCoverage
 from ppo_nextgen.market_data.models import BarRecord, CorporateAction
 from ppo_nextgen.market_data.provenance import (
     build_data_manifest,
@@ -118,6 +119,11 @@ def test_manifest_binds_canonical_artifact_and_calendar(
         contract_version="1.0.0-draft",
         source_revision="a" * 40,
         canonical_artifact=canonical,
+        instrument_coverage=(
+            InstrumentCoverage(
+                "US0378331005", date(2026, 1, 1), "fixture", "c" * 64
+            ),
+        ),
     )
     persisted = persist_data_manifest(tmp_path, manifest)
 
@@ -129,7 +135,8 @@ def test_manifest_binds_canonical_artifact_and_calendar(
     assert "calendar_provider_version" in manifest["calendar"]
     assert "timezone_database_version" in manifest["calendar"]
     assert manifest["corporate_actions"]["status"] == "UNKNOWN"
-    assert manifest["instrument_universe"]["point_in_time_membership"] == "UNKNOWN"
+    assert manifest["instrument_universe"]["point_in_time_membership"] == "CAPTURED"
+    assert manifest["instrument_universe"]["coverage"][0]["source_sha256"] == "c" * 64
     assert persisted["manifest_sha256"] == manifest["manifest_sha256"]
     assert (tmp_path / persisted["manifest_path"]).is_file()
 

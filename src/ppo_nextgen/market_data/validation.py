@@ -1,6 +1,7 @@
-"""Fail-closed validation for canonical PPO NextGen market data."""
+""""Fail-closed validation for canonical PPO NextGen market data."""
 import math
 import re
+from collections.abc import Sequence
 from datetime import date, datetime, timezone
 from numbers import Real
 
@@ -92,6 +93,27 @@ def validate_bar(record: BarRecord) -> None:
         raise ValueError("high violates OHLC invariants")
     if record.low > min(record.open, record.close, record.high):
         raise ValueError("low violates OHLC invariants")
+
+
+def validate_bar_batch(records: Sequence[BarRecord]) -> None:
+    """Validate bars and require unique, strictly ordered instrument/session keys."""
+    if not isinstance(records, Sequence) or isinstance(records, (str, bytes)):
+        raise ValueError("records must be a sequence of BarRecord")
+
+    seen: set[tuple[str, date, str]] = set()
+    previous_key: tuple[str, date, str] | None = None
+
+    for record in records:
+        validate_bar(record)
+        key = (record.instrument_id, record.session_date, record.timeframe)
+        if key in seen:
+            raise ValueError("duplicate bar for instrument/session/timeframe")
+        if previous_key is not None and key < previous_key:
+            raise ValueError(
+                "bar records must be ordered by instrument/session/timeframe"
+            )
+        seen.add(key)
+        previous_key = key
 
 
 def validate_corporate_action(action: CorporateAction) -> None:

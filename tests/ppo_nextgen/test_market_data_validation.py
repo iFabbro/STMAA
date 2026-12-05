@@ -8,7 +8,48 @@ from ppo_nextgen.market_data.validation import (
     validate_bar,
     validate_bar_batch,
     validate_corporate_action,
+    select_bars_available_at,
+    select_causal_corporate_actions,
 )
+
+def test_bar_selection_excludes_unavailable_same_session_data(valid_bar):
+    assert select_bars_available_at(
+        [valid_bar], valid_bar.available_at_utc - timedelta(seconds=1)
+    ) == ()
+    assert select_bars_available_at(
+        [valid_bar], valid_bar.available_at_utc
+    ) == (valid_bar,)
+
+
+def test_bar_selection_requires_utc_decision_time(valid_bar):
+    with pytest.raises(ValueError, match="timezone-aware"):
+        select_bars_available_at(
+            [valid_bar], valid_bar.available_at_utc.replace(tzinfo=None)
+        )
+
+
+def test_corporate_action_selection_excludes_future_effective_event(valid_split):
+    decision_before_effective = valid_split.effective_at_utc - timedelta(seconds=1)
+    assert select_causal_corporate_actions(
+        [valid_split], decision_before_effective
+    ) == ()
+
+
+def test_corporate_action_selection_requires_both_effective_and_available_time(
+    valid_split,
+):
+    decision_time = valid_split.effective_at_utc
+    assert select_causal_corporate_actions(
+        [valid_split], decision_time
+    ) == (valid_split,)
+
+
+def test_corporate_action_selection_rejects_naive_decision_time(valid_split):
+    with pytest.raises(ValueError, match="timezone-aware"):
+        select_causal_corporate_actions(
+            [valid_split], valid_split.effective_at_utc.replace(tzinfo=None)
+        )
+
 
 UTC = timezone.utc
 T = datetime(2026, 1, 5, 21, 0, tzinfo=UTC)

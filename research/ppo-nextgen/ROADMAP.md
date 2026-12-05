@@ -1,8 +1,8 @@
 # PPO Next Generation — Roadmap di ricerca e sviluppo
 
 **Stato:** ACTIVE — implementazione delle fondamenta N1  
-**Branch:** `research/ppo-nextgen-n1-provider-contract`  
-**Baseline:** `main` al commit `b867685332e8506ade33957699bdb8c5857963ce`  
+**Branch:** `research/ppo-nextgen-n1-quality-fixtures`  
+**Baseline:** `main` al commit `72a59d8adba85c6955bb5f2ddfd5cbdec293acbf`  
 **Scopo:** sviluppare una nuova linea PPO isolata, senza modificare o sovrascrivere il modello PPO attuale.
 
 Questa roadmap appartiene esclusivamente al nuovo PPO. È il registro operativo vivo del progetto: aggiornarla a ogni checkpoint significativo, mantenendo cronologia, decisioni, evidenze, rischi e stato. Non sostituisce la Roadmap generale STMAA.
@@ -266,7 +266,7 @@ Valutare rendimento netto, drawdown, volatilità, turnover, esposizione, costi, 
 |---|---|---|---|
 | CP-000 | 2026-12-02 | BRANCH CREATED | Branch dedicato creato dalla baseline main `ccd49ef27d735b6fc7cd17decb734760ad743efc`. |
 | CP-001 | 2026-12-02 | DESIGN COMPLETE | Specifica `N1_MARKET_DATA_CONTRACT.md` (commit `c9d4b02d88526492af9727bb9bcf86e32949cda7`): raw as-traded OHLCV, corporate actions esplicite e causali, timestamp UTC con `available_at`, calendario exchange, universo point-in-time e quality gates fail-closed. Implementazione e verifica copertura provider ancora pending. |
-| CP-002 | 2026-12-05 | PARTIAL IMPLEMENTATION | PR #428 merged in `main` at `b867685332e8506ade33957699bdb8c5857963ce`: canonical bar/corporate-action models, NYSE session resolver, fail-closed validators and focused offline tests. Follow-up branch adds provider-neutral daily-bars/corporate-actions request contracts, immutable raw response bytes with SHA-256 metadata, and offline contract tests. No concrete provider integration, historical coverage claim, broker access or training. N1 remains in progress pending the remaining quality-gate fixtures and end-to-end provenance/manifest work. |
+| CP-002 | 2026-12-05 | PARTIAL IMPLEMENTATION | PR #428 merged in `main` at `b867685332e8506ade33957699bdb8c5857963ce`: canonical bar/corporate-action models, NYSE session resolver, fail-closed validators and focused offline tests. PR #456 subsequently added provider-neutral daily-bars/corporate-actions request contracts and immutable raw response metadata. No concrete provider integration, historical coverage claim, broker access or training. |\n| CP-003 | 2026-12-05 | IN PROGRESS | Branch `research/ppo-nextgen-n1-quality-fixtures` from main `72a59d8adba85c6955bb5f2ddfd5cbdec293acbf`: add NYSE early-close/DST/holiday calendar fixtures and provider-neutral immutable raw snapshot + SHA-256 manifest persistence with offline tests. These new tests have not yet been executed locally; CI review is pending. Manifest currently binds request, adapter, raw payload and source revision; canonical artifact, corporate-action snapshot, calendar/tzdb version and multi-asset alignment remain outstanding. No provider network calls, broker, Paper or training. |
 
 ## 6. Registro decisioni aperte
 

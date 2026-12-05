@@ -9,7 +9,6 @@ from ppo_nextgen.market_data.alignment import (
     SessionStatusEvidence,
     align_multi_asset_bars,
 )
-from ppo_nextgen.market_data.models import BarRecord
 
 UTC = timezone.utc
 CLOSE_1 = datetime(2026, 1, 5, 21, 0, tzinfo=UTC)

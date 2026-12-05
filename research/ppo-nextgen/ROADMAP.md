@@ -1,8 +1,7 @@
 # PPO Next Generation — Roadmap di ricerca e sviluppo
 
-**Stato:** ACTIVE — implementazione delle fondamenta N1  
-**Branch:** `research/ppo-nextgen-n1-quality-fixtures`  
-**Baseline:** `main` al commit `72a59d8adba85c6955bb5f2ddfd5cbdec293acbf`  
+**Stato:** N1 CLOSED — PASS WITH RESIDUAL RISKS; N2 NEXT — NOT STARTED  
+**Baseline main verificata:** `3b5896696baa29f3f39fa0da0bc97fd90f0a223e` (merge PR #457)  
 **Scopo:** sviluppare una nuova linea PPO isolata, senza modificare o sovrascrivere il modello PPO attuale.
 
 Questa roadmap appartiene esclusivamente al nuovo PPO. È il registro operativo vivo del progetto: aggiornarla a ogni checkpoint significativo, mantenendo cronologia, decisioni, evidenze, rischi e stato. Non sostituisce la Roadmap generale STMAA.
@@ -78,7 +77,7 @@ Componenti separati e testabili: data contract, feature/pattern pipeline, portfo
 **Uscita:** branch isolato e roadmap presente; nessuna modifica al PPO legacy.
 
 ### N1 — Contratto dati OHLCV
-**Stato: IMPLEMENTATION IN PROGRESS**
+**Stato: CLOSED — PASS WITH RESIDUAL RISKS**
 
 Specifica canonica dettagliata: [`N1_MARKET_DATA_CONTRACT.md`](N1_MARKET_DATA_CONTRACT.md), contract `1.0.0-draft`. La sezione seguente mantiene le decisioni sintetiche e i gate operativi.
 
@@ -146,10 +145,12 @@ Dati invalidi, ambigui o mancanti non vengono corretti per supposizione: il batc
 - Provider dietro adapter: la semantica canonica non deve dipendere dal formato proprietario. La scelta del provider concreto e la verifica della copertura storica/licenza sono prerequisiti per il dataset, non assunzioni del contratto.
 - Multi-timeframe, intraday, extended-hours e strumenti non azionari sono fuori dal primo incremento.
 
-**Uscita N1:** schema dati versionato, adapter/provider contract, calendario/session resolver, validator e fixture offline. Test minimi per OHLC invalidi, duplicati, sessioni mancanti vs festività, timestamp/timezone/DST, disponibilità causale, eventi corporate action e allineamento multi-asset. Nessun accesso al broker e nessun training.
+**Uscita N1 — VERIFICATA:** schema dati versionato, adapter/provider contract, calendario/session resolver, validator, allineamento multi-asset e fixture offline. I quality gates coprono OHLC invalidi, duplicati, sequenza NYSE/festività/early-close/DST, timestamp e disponibilità causale, corporate actions causali, listing/delisting, halt documentati, omissioni provider, persistenza canonica e manifest di provenienza. CI PR #457: Ruff, Ubuntu, macOS ARM, macOS Intel, Secrets scan, Security Baseline e Security Static Analysis tutti `completed/success`. Nessun accesso broker, Paper o training.
+
+**Rischi residui N1:** nessuna integrazione concreta di un provider esterno né verifica indipendente della copertura storica. Copertura point-in-time dell'universo/delisted, corporate actions upstream e raw payload row count restano `UNKNOWN`; non dichiarare il dataset completo o privo di survivorship bias.
 
 ### N2 — Feature OHLCV e pattern numerici
-**Stato: NOT STARTED**
+**Stato: NOT STARTED — prossimo task approvato dopo la chiusura N1**
 
 Conservare OHLCV grezzo nel dataset; costruire feature causali e versionate. Prima famiglia:
 - rendimenti e gap su più finestre;
@@ -272,7 +273,7 @@ Valutare rendimento netto, drawdown, volatilità, turnover, esposizione, costi, 
 | CP-000 | 2026-12-02 | BRANCH CREATED | Branch dedicato creato dalla baseline main `ccd49ef27d735b6fc7cd17decb734760ad743efc`. |
 | CP-001 | 2026-12-02 | DESIGN COMPLETE | Specifica `N1_MARKET_DATA_CONTRACT.md` (commit `c9d4b02d88526492af9727bb9bcf86e32949cda7`): raw as-traded OHLCV, corporate actions esplicite e causali, timestamp UTC con `available_at`, calendario exchange, universo point-in-time e quality gates fail-closed. Implementazione e verifica copertura provider ancora pending. |
 | CP-002 | 2026-12-05 | PARTIAL IMPLEMENTATION | PR #428 merged in `main` at `b867685332e8506ade33957699bdb8c5857963ce`: canonical bar/corporate-action models, NYSE session resolver, fail-closed validators and focused offline tests. PR #456 subsequently added provider-neutral daily-bars/corporate-actions request contracts and immutable raw response metadata. No concrete provider integration, historical coverage claim, broker access or training. |
-| CP-003 | 2026-12-05 | IMPLEMENTATION IN PROGRESS | PR #457 branch `research/ppo-nextgen-n1-quality-fixtures` adds date-major multi-asset alignment with explicit listing/delisting, sourced halt/no-trade, provider-missing fail-closed states, complete NYSE session-sequence validation, canonical content-addressed JSONL artifacts, raw corporate-action snapshot lineage, deterministic manifest schema v2, and calendar-library/timezone-version metadata. Raw row counts and unverified point-in-time universe/corporate-action coverage remain `UNKNOWN`. New/updated tests have not yet run on the latest head; CI pending. No concrete provider integration/network call, broker, Paper or training. |
+| CP-003 | 2026-12-05 | IMPLEMENTATION COMPLETE | PR #457 head `49487ec847c97cc1c1a99e0112ee27efe30b228e` integrated by squash merge `3b5896696baa29f3f39fa0da0bc97fd90f0a223e`. Implements date-major multi-asset alignment, explicit listing/delisting and sourced halt/no-trade/provider-missing states, complete NYSE session validation, causal availability/action filters, causal split feature normalization with immutable raw execution bars, canonical content-addressed JSONL artifacts, corporate-action raw/canonical lineage, deterministic manifest v2 and calendar/timezone-version metadata. CI run `47532059080`: Ruff, Ubuntu, macOS ARM and macOS Intel all success; Secrets scan, Security Baseline and Security Static Analysis success. External provider integration and historical point-in-time/corporate-action coverage remain unverified/`UNKNOWN`; raw payload row count remains `UNKNOWN`. No broker, Paper or training. |
 
 ## 6. Registro decisioni aperte
 

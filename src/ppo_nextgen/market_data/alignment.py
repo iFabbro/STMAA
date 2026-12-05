@@ -3,6 +3,7 @@
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
+import re
 from typing import Literal
 
 from .calendar import nyse_session_bounds, nyse_session_dates
@@ -21,6 +22,8 @@ class InstrumentCoverage:
 
     instrument_id: str
     active_from: date
+    source: str
+    source_sha256: str
     active_through: date | None = None
 
     def __post_init__(self) -> None:
@@ -28,6 +31,12 @@ class InstrumentCoverage:
             raise ValueError("instrument_id must be non-empty")
         if not isinstance(self.active_from, date) or isinstance(self.active_from, datetime):
             raise ValueError("active_from must be a date")
+        if not isinstance(self.source, str) or not self.source.strip():
+            raise ValueError("coverage source must be non-empty")
+        if not isinstance(self.source_sha256, str) or not re.fullmatch(
+            r"[0-9a-f]{64}", self.source_sha256
+        ):
+            raise ValueError("coverage source_sha256 must be a lowercase SHA-256 digest")
         if self.active_through is not None:
             if not isinstance(self.active_through, date) or isinstance(
                 self.active_through, datetime

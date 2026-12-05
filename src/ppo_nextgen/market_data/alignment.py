@@ -2,10 +2,10 @@
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from typing import Literal
 
-from .calendar import nyse_session_bounds
+from .calendar import nyse_session_bounds, nyse_session_dates
 from .models import BarRecord
 from .validation import validate_bar_batch
 
@@ -137,6 +137,11 @@ def align_multi_asset_bars(
         normalized_dates.append(day)
     if normalized_dates != sorted(set(normalized_dates)):
         raise ValueError("session_dates must be unique and strictly increasing")
+    expected_dates = nyse_session_dates(
+        normalized_dates[0], normalized_dates[-1] + timedelta(days=1)
+    )
+    if tuple(normalized_dates) != expected_dates:
+        raise ValueError("session_dates omit an expected NYSE session")
 
     validate_bar_batch(records)
     sessions = set(normalized_dates)
@@ -147,11 +152,20 @@ def align_multi_asset_bars(
         key = (bar.instrument_id, bar.session_date)
         if bar.session_date not in sessions:
             raise ValueError("bar session is outside the requested session range")
+        active = coverage_by_id[bar.instrument_id]
+        if bar.session_date < active.active_from or (
+            active.active_through is not None
+            and bar.session_date > active.active_through
+        ):
+            raise ValueError("bar session conflicts with instrument active dates")
         bars[key] = bar
 
-    evidence_map = status_evidence or {}
-    if not isinstance(evidence_map, Mapping):
+    if status_evidence is None:
+        evidence_map = {}
+    elif not isinstance(status_evidence, Mapping):
         raise ValueError("status_evidence must be a mapping")
+    else:
+        evidence_map = status_evidence
     for key, evidence in evidence_map.items():
         if (
             not isinstance(key, tuple)

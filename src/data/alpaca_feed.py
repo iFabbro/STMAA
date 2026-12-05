@@ -596,15 +596,14 @@ class AlpacaFeed:
         selected_feed = DATA_QUOTE_FEED if feed is None else feed
         if selected_feed not in {"sip", "iex", "delayed_sip"}:
             raise ValueError(f"Unsupported stock quote feed: {selected_feed!r}")
-        current_time = pd.Timestamp.now(tz="UTC") if now is None else pd.Timestamp(now)
-        if current_time.tzinfo is None:
-            raise ValueError("quote validation time must be timezone-aware")
-        current_time = current_time.tz_convert("UTC")
-
         # Execution explicitly requests IEX and creates regular-hours DAY orders.
         # Do not query IEX outside the NYSE core session: overnight quotes use
         # separate feeds, and a queued DAY order must not be priced from them.
         if selected_feed == "iex":
+            current_time = pd.Timestamp.now(tz="UTC") if now is None else pd.Timestamp(now)
+            if current_time.tzinfo is None:
+                raise ValueError("quote validation time must be timezone-aware")
+            current_time = current_time.tz_convert("UTC")
             session_date = current_time.tz_convert("America/New_York").date().isoformat()
             schedule = mcal.get_calendar("NYSE").schedule(
                 start_date=session_date, end_date=session_date

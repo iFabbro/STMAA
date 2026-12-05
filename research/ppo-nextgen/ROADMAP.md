@@ -1,8 +1,8 @@
 # PPO Next Generation — Roadmap di ricerca e sviluppo
 
-**Stato:** ACTIVE — progettazione delle fondamenta  
-**Branch:** `research/ppo-nextgen-foundations`  
-**Baseline:** `main` al commit `ccd49ef27d735b6fc7cd17decb734760ad743efc`  
+**Stato:** ACTIVE — implementazione delle fondamenta N1  
+**Branch:** `research/ppo-nextgen-n1-provider-contract`  
+**Baseline:** `main` al commit `b867685332e8506ade33957699bdb8c5857963ce`  
 **Scopo:** sviluppare una nuova linea PPO isolata, senza modificare o sovrascrivere il modello PPO attuale.
 
 Questa roadmap appartiene esclusivamente al nuovo PPO. È il registro operativo vivo del progetto: aggiornarla a ogni checkpoint significativo, mantenendo cronologia, decisioni, evidenze, rischi e stato. Non sostituisce la Roadmap generale STMAA.
@@ -78,7 +78,7 @@ Componenti separati e testabili: data contract, feature/pattern pipeline, portfo
 **Uscita:** branch isolato e roadmap presente; nessuna modifica al PPO legacy.
 
 ### N1 — Contratto dati OHLCV
-**Stato: DESIGN COMPLETE — IMPLEMENTATION PENDING**
+**Stato: IMPLEMENTATION IN PROGRESS**
 
 Specifica canonica dettagliata: [`N1_MARKET_DATA_CONTRACT.md`](N1_MARKET_DATA_CONTRACT.md), contract `1.0.0-draft`. La sezione seguente mantiene le decisioni sintetiche e i gate operativi.
 
@@ -266,6 +266,7 @@ Valutare rendimento netto, drawdown, volatilità, turnover, esposizione, costi, 
 |---|---|---|---|
 | CP-000 | 2026-12-02 | BRANCH CREATED | Branch dedicato creato dalla baseline main `ccd49ef27d735b6fc7cd17decb734760ad743efc`. |
 | CP-001 | 2026-12-02 | DESIGN COMPLETE | Specifica `N1_MARKET_DATA_CONTRACT.md` (commit `c9d4b02d88526492af9727bb9bcf86e32949cda7`): raw as-traded OHLCV, corporate actions esplicite e causali, timestamp UTC con `available_at`, calendario exchange, universo point-in-time e quality gates fail-closed. Implementazione e verifica copertura provider ancora pending. |
+| CP-002 | 2026-12-05 | PARTIAL IMPLEMENTATION | PR #428 merged in `main` at `b867685332e8506ade33957699bdb8c5857963ce`: canonical bar/corporate-action models, NYSE session resolver, fail-closed validators and focused offline tests. Follow-up branch adds provider-neutral daily-bars/corporate-actions request contracts, immutable raw response bytes with SHA-256 metadata, and offline contract tests. No concrete provider integration, historical coverage claim, broker access or training. N1 remains in progress pending the remaining quality-gate fixtures and end-to-end provenance/manifest work. |
 
 ## 6. Registro decisioni aperte
 

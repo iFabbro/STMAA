@@ -1,8 +1,8 @@
 # PPO Next Generation — Roadmap di ricerca e sviluppo
 
 **Stato:** ACTIVE — implementazione delle fondamenta N1  
-**Branch:** `research/ppo-nextgen-n1-provider-contract`  
-**Baseline:** `main` al commit `b867685332e8506ade33957699bdb8c5857963ce`  
+**Branch:** `research/ppo-nextgen-n1-quality-fixtures`  
+**Baseline:** `main` al commit `72a59d8adba85c6955bb5f2ddfd5cbdec293acbf`  
 **Scopo:** sviluppare una nuova linea PPO isolata, senza modificare o sovrascrivere il modello PPO attuale.
 
 Questa roadmap appartiene esclusivamente al nuovo PPO. È il registro operativo vivo del progetto: aggiornarla a ogni checkpoint significativo, mantenendo cronologia, decisioni, evidenze, rischi e stato. Non sostituisce la Roadmap generale STMAA.
@@ -117,10 +117,13 @@ OHLCV grezzo e payload originale sono immutabili dopo l'acquisizione. Correzioni
 
 #### N1.4 — Allineamento multi-asset e universo storico
 
-- Ogni strumento mantiene il proprio calendario e timestamp di disponibilità. Il portfolio observation builder può usare solo l'ultima informazione effettivamente disponibile per ciascun asset, con età del dato esplicita.
-- Una barra non ancora disponibile non può entrare nell'osservazione, nel calcolo di feature o nell'esecuzione. Le osservazioni non sincronizzate devono esporre freshness/availability, non nascondere il disallineamento.
+- Ogni strumento mantiene i propri timestamp di disponibilità. L'allineamento usa la sequenza completa delle sessioni NYSE nell'intervallo e produce un pannello date-major con una cella esplicita per ogni strumento/sessione.
+- `InstrumentCoverage` registra le date effettive inclusive di listing e delisting. Le celle fuori dall'intervallo attivo sono `pre_listing` o `post_delisting`; una barra che contraddice tali date viene rifiutata.
+- Gli stati ammessi nel pannello sono `tradable`, `non_tradable`, `halted_no_trade`, `pre_listing`, `post_delisting` e `provider_missing`. `halted_no_trade` richiede fonte e SHA-256 dell'evidenza; un'omissione provider non può essere interpretata come halt.
+- Una sessione attesa di uno strumento attivo senza barra valida né evidenza esplicita è `provider_missing`, quality failure e causa il blocco fail-closed predefinito. Il risultato diagnostico conserva tutte le celle; non contiene barre riempite o sintetiche.
+- Date di calendario mancanti nella sequenza attesa, barre fuori intervallo o fuori dalle date attive, duplicati e record corrotti sono rifiutati.
 - **Decisione D-003:** l'universo deve essere point-in-time, includendo strumenti successivamente delistati e cambi di simbolo quando i dati verificabili esistono. Non è consentito ricostruire il passato usando soltanto i ticker sopravvissuti oggi.
-- Se la copertura point-in-time o gli eventi di delisting non sono disponibili/verificabili, il dataset deve dichiarare il limite e il relativo esperimento non può essere presentato come libero da survivorship bias. La disponibilità effettiva di tale storico resta da verificare prima di selezionare il dataset di training.
+- Se la copertura point-in-time o gli eventi di delisting non sono disponibili/verificabili, il dataset e il manifest devono dichiarare `UNKNOWN`; non si può affermare che l'esperimento sia libero da survivorship bias.
 
 #### N1.5 — Quality gates
 
@@ -128,12 +131,14 @@ Per ogni batch e barra:
 - schema, tipi, valori finiti, prezzi strettamente positivi e volume non negativo;
 - `high >= max(open, close, low)` e `low <= min(open, close, high)`;
 - chiave strumento/sessione/timeframe univoca, ordinamento crescente e nessun duplicato;
-- calendario coerente, nessuna sessione inattesa e nessuna barra attesa mancante non spiegata;
-- timestamp coerenti (`bar_start_at < bar_end_at <= available_at`) e nessuna disponibilità futura rispetto all'istante di decisione;
-- corporate actions collegate a strumento, tipo, effective date, fonte e versione;
-- provenienza completa e hash verificabile del payload/batch.
+- calendario NYSE completo, sessioni festive/early-close e timezone/DST coerenti;
+- timestamp UTC causali e disponibilità non anteriore alla chiusura della sessione;
+- corporate actions collegate a strumento, tipo, effective date, fonte e hash;
+- allineamento multi-asset con listing/delisting differenti, halt documentati, omissioni provider e nessun forward-fill;
+- raw snapshot immutabile, canonical JSONL deterministico, row count/byte size/hash e manifest verificabile;
+- versioni calendario/timezone registrate; valori non disponibili esplicitamente `UNKNOWN`.
 
-Dati invalidi, ambigui o mancanti non vengono corretti per supposizione: il batch fallisce o viene isolato con stato esplicito. Non si applica forward-fill.
+Dati invalidi, ambigui o mancanti non vengono corretti per supposizione: il batch fallisce o viene isolato con stato esplicito. Nessuna barra o prezzo sintetico è ammesso.
 
 #### N1.6 — Perimetro v1 e uscita
 
@@ -266,7 +271,8 @@ Valutare rendimento netto, drawdown, volatilità, turnover, esposizione, costi, 
 |---|---|---|---|
 | CP-000 | 2026-12-02 | BRANCH CREATED | Branch dedicato creato dalla baseline main `ccd49ef27d735b6fc7cd17decb734760ad743efc`. |
 | CP-001 | 2026-12-02 | DESIGN COMPLETE | Specifica `N1_MARKET_DATA_CONTRACT.md` (commit `c9d4b02d88526492af9727bb9bcf86e32949cda7`): raw as-traded OHLCV, corporate actions esplicite e causali, timestamp UTC con `available_at`, calendario exchange, universo point-in-time e quality gates fail-closed. Implementazione e verifica copertura provider ancora pending. |
-| CP-002 | 2026-12-05 | PARTIAL IMPLEMENTATION | PR #428 merged in `main` at `b867685332e8506ade33957699bdb8c5857963ce`: canonical bar/corporate-action models, NYSE session resolver, fail-closed validators and focused offline tests. Follow-up branch adds provider-neutral daily-bars/corporate-actions request contracts, immutable raw response bytes with SHA-256 metadata, and offline contract tests. No concrete provider integration, historical coverage claim, broker access or training. N1 remains in progress pending the remaining quality-gate fixtures and end-to-end provenance/manifest work. |
+| CP-002 | 2026-12-05 | PARTIAL IMPLEMENTATION | PR #428 merged in `main` at `b867685332e8506ade33957699bdb8c5857963ce`: canonical bar/corporate-action models, NYSE session resolver, fail-closed validators and focused offline tests. PR #456 subsequently added provider-neutral daily-bars/corporate-actions request contracts and immutable raw response metadata. No concrete provider integration, historical coverage claim, broker access or training. |
+| CP-003 | 2026-12-05 | IMPLEMENTATION IN PROGRESS | PR #457 branch `research/ppo-nextgen-n1-quality-fixtures` adds date-major multi-asset alignment with explicit listing/delisting, sourced halt/no-trade, provider-missing fail-closed states, complete NYSE session-sequence validation, canonical content-addressed JSONL artifacts, raw corporate-action snapshot lineage, deterministic manifest schema v2, and calendar-library/timezone-version metadata. Raw row counts and unverified point-in-time universe/corporate-action coverage remain `UNKNOWN`. New/updated tests have not yet run on the latest head; CI pending. No concrete provider integration/network call, broker, Paper or training. |
 
 ## 6. Registro decisioni aperte
 

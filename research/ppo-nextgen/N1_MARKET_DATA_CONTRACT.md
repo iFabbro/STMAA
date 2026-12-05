@@ -55,24 +55,29 @@ N1 must retain source corporate-action records and flag unsupported or ambiguous
 
 ## 6. Missing data, halts and universe history
 
-- Distinguish exchange holiday (no expected session), pre-listing/post-delisting (not active), trading halt/no trade, provider omission, and corrupt/incomplete bar.
-- Missing/corrupt data during an instrument's active expected session is a quality failure for that instrument/session; it is not repaired with forward/backward fill or interpolation.
-- Preserve explicit non-tradable/missing status in the aligned panel. N5 must define conservative valuation treatment for held assets with no current bar; no new order may be filled from a fabricated price.
-- Maintain point-in-time instrument membership and effective dates. Do not build historical datasets from today's surviving ticker list alone. If delisted/inactive instruments and historical membership cannot be sourced, label the universe limitation and do not claim survivorship-bias-free results.
+- Generate the expected session sequence from the NYSE calendar for the requested interval. Exchange holidays and weekends are not expected sessions and must not be represented as missing bars.
+- Maintain point-in-time instrument coverage with explicit inclusive listing and delisting effective dates. Sessions before listing are `pre_listing`; sessions after the last active date are `post_delisting`. Coverage dates must come from a recorded source; absent or unverifiable membership history remains `UNKNOWN`.
+- Align the asset panel date-major on the complete union of expected NYSE sessions. Each instrument/session cell retains its own status and bar availability; assets with different listing dates are not forced into a rectangular tradable-price matrix.
+- A valid bar is `tradable` or explicitly `non_tradable`. A missing bar with sourced exchange evidence of a halt/no trade is `halted_no_trade`; the evidence source and SHA-256 must be retained.
+- An active expected session with neither a valid bar nor sourced halt/no-trade evidence is `provider_missing` and a quality failure. Alignment fails closed by default and exposes the failing instrument/session cells for diagnosis.
+- Corrupt or incomplete bars fail validation; they are not converted into missing observations. A bar outside the instrument's active dates is rejected.
+- Never forward-fill, backward-fill, interpolate, or manufacture OHLCV or executable prices. N5 must define conservative valuation treatment for held assets with no current bar; no new order may be filled from a fabricated price.
+- Do not infer a halt from a provider omission, or infer historical membership from today's surviving ticker list. If delisted/inactive instruments and historical membership cannot be sourced, label the universe limitation and do not claim survivorship-bias-free results.
 
 ## 7. Provenance and reproducibility
 
 Dataset manifest must include:
-- contract/schema and transformation versions;
-- provider, feed, timeframe, adjustment request and adapter version;
-- instrument universe and its effective-date source;
-- requested date range and retrieval time;
-- exchange calendar/version and timezone database version where available;
-- corporate-action source and event snapshot hash;
-- raw and canonical artifact paths, byte sizes, row counts and SHA-256 hashes;
-- source commit and deterministic transformation parameters.
+- provenance schema, contract/schema and transformation versions;
+- provider, feed, exact request, timeframe, adjustment request, adapter version and UTC retrieval timestamp;
+- instrument universe, point-in-time membership status and effective-date source; unverifiable values must be `UNKNOWN`;
+- requested inclusive/exclusive date range;
+- exchange calendar identity/library version, calendar timezone database version, and active system zoneinfo database version where available; unavailable versions must be `UNKNOWN`, never guessed;
+- corporate-action request/provider/feed/adapter/retrieval metadata, immutable raw snapshot and canonical event artifact; if unavailable or not verified, record `UNKNOWN`;
+- immutable raw snapshot path, byte size and SHA-256; raw row count remains `UNKNOWN` unless parsed and independently established;
+- canonical artifact path, byte size, exact row count and SHA-256;
+- source commit and deterministic transformation version/parameters.
 
-Raw source snapshots are immutable. Reprocessing creates a new canonical artifact and manifest; it never overwrites prior evidence.
+Canonical JSONL serialization is deterministic and content-addressed. The manifest digest binds all fields above. Raw snapshots, canonical artifacts and manifests are immutable; reprocessing creates new content-addressed artifacts and a new manifest, never overwriting prior evidence.
 
 ## 8. Required validation gates
 

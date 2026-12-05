@@ -183,3 +183,39 @@ def validate_corporate_action(action: CorporateAction) -> None:
 
     elif action.event_type == "spin_off" and action.ex_date is None:
         raise ValueError("spin_off requires ex_date")
+
+
+
+def select_bars_available_at(
+    records: Sequence[BarRecord], decision_time_utc: datetime
+) -> tuple[BarRecord, ...]:
+    """Expose only completed bars whose availability time is no later than t."""
+    _require_utc(decision_time_utc, "decision_time_utc")
+    validate_bar_batch(records)
+    return tuple(
+        record for record in records
+        if record.available_at_utc <= decision_time_utc
+    )
+
+
+def select_causal_corporate_actions(
+    actions: Sequence[CorporateAction], decision_time_utc: datetime
+) -> tuple[CorporateAction, ...]:
+    """Expose only events both effective and observable by decision time t."""
+    _require_utc(decision_time_utc, "decision_time_utc")
+    if not isinstance(actions, Sequence) or isinstance(actions, (str, bytes)):
+        raise ValueError("actions must be a sequence")
+    for action in actions:
+        validate_corporate_action(action)
+    selected = (
+        action for action in actions
+        if action.effective_at_utc <= decision_time_utc
+        and action.available_at_utc <= decision_time_utc
+    )
+    return tuple(sorted(
+        selected,
+        key=lambda item: (
+            item.instrument_id, item.effective_at_utc, item.event_type,
+            item.source_sha256,
+        ),
+    ))

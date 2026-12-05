@@ -118,7 +118,9 @@ def test_latest_quote_request_can_select_realtime_iex_for_execution():
 
     feed.client = Client()
     feed._get_prev_close = lambda tickers, quote_timestamps=None: {}
-    feed.get_latest_quotes(["AAPL"], feed="iex")
+    feed.get_latest_quotes(
+        ["AAPL"], feed="iex", now=pd.Timestamp("2026-12-04T15:00:00Z")
+    )
     assert captured["feed"] == "iex"
 
 

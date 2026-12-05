@@ -117,9 +117,11 @@ def persist_canonical_artifact(
     records: Sequence[BarRecord] | Sequence[CorporateAction],
 ) -> dict[str, Any]:
     """Persist validated canonical records as deterministic content-addressed JSONL."""
-    if not isinstance(records, Sequence) or isinstance(records, (str, bytes)) or not records:
-        raise ValueError("canonical records must be a non-empty sequence")
+    if not isinstance(records, Sequence) or isinstance(records, (str, bytes)):
+        raise ValueError("canonical records must be a sequence")
     if kind == "daily_bars":
+        if not records:
+            raise ValueError("daily_bars artifact must contain at least one bar")
         if any(not isinstance(record, BarRecord) for record in records):
             raise ValueError("daily_bars artifact requires BarRecord entries")
         validate_bar_batch(records)

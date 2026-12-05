@@ -240,3 +240,10 @@ def test_manifest_rejects_tampered_digest(
 
     with pytest.raises(ValueError, match="does not match"):
         persist_data_manifest(tmp_path, manifest)
+
+
+def test_empty_corporate_action_history_is_a_valid_canonical_artifact(tmp_path):
+    artifact = persist_canonical_artifact(tmp_path, "corporate_actions", [])
+    assert artifact["row_count"] == 0
+    assert artifact["size_bytes"] == 0
+    assert (tmp_path / artifact["path"]).read_bytes() == b""

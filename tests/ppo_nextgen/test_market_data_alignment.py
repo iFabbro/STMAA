@@ -47,9 +47,11 @@ def make_bar(instrument_id, symbol, session_date, close):
 @pytest.fixture
 def coverage():
     return (
-        InstrumentCoverage("A", date(2026, 1, 5)),
-        InstrumentCoverage("B", date(2026, 1, 6)),
-        InstrumentCoverage("C", date(2026, 1, 5), date(2026, 1, 5)),
+        InstrumentCoverage("A", date(2026, 1, 5), "fixture", "c" * 64),
+        InstrumentCoverage("B", date(2026, 1, 6), "fixture", "c" * 64),
+        InstrumentCoverage(
+            "C", date(2026, 1, 5), "fixture", "c" * 64, date(2026, 1, 5)
+        ),
     )
 
 
@@ -155,3 +157,11 @@ def test_bar_outside_instrument_active_dates_is_rejected(coverage):
             [date(2026, 1, 5), date(2026, 1, 6)],
             fail_on_missing=False,
         )
+
+
+
+def test_instrument_coverage_requires_source_provenance():
+    with pytest.raises(ValueError, match="coverage source"):
+        InstrumentCoverage("A", date(2026, 1, 5), "", "c" * 64)
+    with pytest.raises(ValueError, match="coverage source_sha256"):
+        InstrumentCoverage("A", date(2026, 1, 5), "fixture", "invalid")

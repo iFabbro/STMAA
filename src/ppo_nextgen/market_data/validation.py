@@ -85,10 +85,6 @@ def validate_bar(record: BarRecord) -> None:
     if provider_timestamp > record.session_close_at_utc:
         raise ValueError("provider_bar_timestamp_utc is after session close")
     if not (
-        provider_timestamp <= record.available_at_utc <= record.retrieved_at_utc
-    ):
-        raise ValueError("provider bar timestamp must precede availability and retrieval")
-    if not (
         record.session_open_at_utc < record.session_close_at_utc
         <= record.available_at_utc <= record.retrieved_at_utc
     ):

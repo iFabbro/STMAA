@@ -596,6 +596,47 @@ class AlpacaFeed:
         selected_feed = DATA_QUOTE_FEED if feed is None else feed
         if selected_feed not in {"sip", "iex", "delayed_sip"}:
             raise ValueError(f"Unsupported stock quote feed: {selected_feed!r}")
+        # Execution explicitly requests IEX and creates regular-hours DAY orders.
+        # Do not query IEX outside the NYSE core session: overnight quotes use
+        # separate feeds, and a queued DAY order must not be priced from them.
+        if selected_feed == "iex":
+            current_time = pd.Timestamp.now(tz="UTC") if now is None else pd.Timestamp(now)
+            if current_time.tzinfo is None:
+                raise ValueError("quote validation time must be timezone-aware")
+            current_time = current_time.tz_convert("UTC")
+            session_date = current_time.tz_convert("America/New_York").date().isoformat()
+            schedule = mcal.get_calendar("NYSE").schedule(
+                start_date=session_date, end_date=session_date
+            )
+            if schedule.empty:
+                session_open = session_close = None
+            else:
+                session_open = pd.Timestamp(schedule.iloc[0]["market_open"]).tz_convert("UTC")
+                session_close = pd.Timestamp(schedule.iloc[0]["market_close"]).tz_convert("UTC")
+            if (
+                session_open is None
+                or not session_open <= current_time < session_close
+            ):
+                return {
+                    ticker: {
+                        "price": 0.0,
+                        "change_pct": 0.0,
+                        "timestamp": None,
+                        "quote_age_seconds": None,
+                        "spread": None,
+                        "spread_pct": None,
+                        "quality_status": "unavailable",
+                        "quality_flags": ["unavailable", "outside_regular_session"],
+                        "quote_validation_reason": "iex_feed_outside_regular_session",
+                        "monitoring_max_age_seconds": QUOTE_MAX_AGE_SECONDS,
+                        "execution_max_age_seconds": EXECUTION_MAX_AGE_SECONDS,
+                        "execution_max_spread_pct": QUOTE_WIDE_SPREAD_PCT,
+                        "execution_eligible": False,
+                        "execution_status": "outside_regular_session",
+                    }
+                    for ticker in tickers
+                }
+
         request = StockLatestQuoteRequest(symbol_or_symbols=tickers, feed=selected_feed)
         try:
             quotes = self.client.get_stock_latest_quote(request)

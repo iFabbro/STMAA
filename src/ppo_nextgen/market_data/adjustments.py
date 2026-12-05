@@ -3,7 +3,7 @@
 import math
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 
 from .models import BarRecord, CorporateAction
 from .validation import validate_bar, validate_corporate_action
@@ -14,7 +14,7 @@ class CausalFeatureOHLCV:
     """Split-normalized historical feature values; never an execution-price record."""
 
     instrument_id: str
-    session_date: object
+    session_date: date
     open: float
     high: float
     low: float
